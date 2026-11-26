@@ -66,6 +66,8 @@ const categories: Category[] = [
 
 const heroImage = "/images/home/homeslider.webp";
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 function Reveal({
   children,
   className = "",
@@ -96,76 +98,149 @@ function Reveal({
 
 export default function HomeRideShowcase() {
   const [activeCategory, setActiveCategory] = useState("bikes");
+  const reduce = useReducedMotion();
   const selected =
     categories.find((category) => category.id === activeCategory) ??
     categories[0];
 
   return (
     <main className="overflow-hidden bg-white text-[#111]">
-      {/* HERO — split editorial layout */}
+      {/* HERO — split editorial layout (LANDING ANIMATION) */}
       <section className="grid min-h-[620px] grid-cols-1 border-b border-black/10 lg:min-h-[690px] lg:grid-cols-2">
         <div className="relative flex min-h-[490px] flex-col justify-between overflow-hidden px-6 pb-10 pt-14 sm:px-10 sm:pb-12 sm:pt-16 lg:min-h-[690px] lg:px-[9%] lg:pb-14 lg:pt-16">
           <div className="relative z-10">
-            <p className="mb-4 text-[9px] font-bold uppercase tracking-[0.28em] text-[#8A8A8A]">
+            {/* TOP */}
+            <motion.p
+              initial={{ opacity: 0, y: reduce ? 0 : -50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, ease: EASE, delay: 0.3 }}
+              className="mb-4 text-[9px] font-bold uppercase tracking-[0.28em] text-[#8A8A8A]"
+            >
               FLYING WHEEL / RIDE YOUR WAY
-            </p>
+            </motion.p>
+
+            {/* LEFT and RIGHT */}
             <h1 className="max-w-[600px] text-[clamp(37px,5vw,70px)] font-black uppercase leading-[0.94] tracking-[-0.065em]">
-              EVERYTHING
-              <br />
-              FOR YOUR RIDE
-              <span className="text-[#F6BD12]">.</span>
+              <span className="block overflow-hidden pb-[0.06em]">
+                <motion.span
+                  className="block"
+                  initial={{ x: reduce ? 0 : "-110%" }}
+                  animate={{ x: 0 }}
+                  transition={{ duration: 1.2, ease: EASE, delay: 0.4 }}
+                >
+                  EVERYTHING
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden pb-[0.06em]">
+                <motion.span
+                  className="block"
+                  initial={{ x: reduce ? 0 : "110%" }}
+                  animate={{ x: 0 }}
+                  transition={{ duration: 1.2, ease: EASE, delay: 0.55 }}
+                >
+                  FOR YOUR RIDE
+                  <span className="text-[#F6BD12]">.</span>
+                </motion.span>
+              </span>
             </h1>
           </div>
 
-          <div
+          {/* ghost word from the BOTTOM */}
+          <motion.div
             aria-hidden="true"
+            initial={{ y: reduce ? 0 : "60%", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 1.6, ease: EASE, delay: 0.5 }}
             className="pointer-events-none absolute left-5 top-[28%] select-none text-[clamp(130px,24vw,300px)] font-black uppercase leading-none tracking-[-0.09em] text-[#F1F1EF] sm:left-8 lg:left-10"
           >
             RIDE
-          </div>
+          </motion.div>
 
           <div className="relative z-10 mt-16 flex flex-col items-start">
-            <p className="mb-7 max-w-[380px] text-sm leading-7 text-[#777] sm:text-base">
+            <motion.p
+              initial={{ opacity: 0, x: reduce ? 0 : -70 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 1, ease: EASE, delay: 0.9 }}
+              className="mb-7 max-w-[380px] text-sm leading-7 text-[#777] sm:text-base"
+            >
               From your first ride to your next big adventure, discover bicycles
               and cycling essentials made for every journey.
-            </p>
-            <Link
-              href="/shop"
-              className="group inline-flex h-[48px] items-center gap-5 rounded-full border border-[#E2A900] px-7 text-[10px] font-extrabold tracking-[0.15em] transition-all duration-300 hover:bg-[#F6BD12]"
+            </motion.p>
+
+            {/* BOTTOM */}
+            <motion.div
+              initial={{ opacity: 0, y: reduce ? 0 : 70 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, ease: EASE, delay: 1.1 }}
             >
-              SHOP BICYCLES
-              <ArrowUpRight
-                size={16}
-                className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-              />
-            </Link>
+              <Link
+                href="/shop"
+                className="group inline-flex h-[48px] items-center gap-5 rounded-full border border-[#E2A900] px-7 text-[10px] font-extrabold tracking-[0.15em] transition-all duration-300 hover:bg-[#F6BD12]"
+              >
+                SHOP BICYCLES
+                <ArrowUpRight
+                  size={16}
+                  className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+                />
+              </Link>
+            </motion.div>
           </div>
 
-          <div className="relative z-10 mt-12 flex items-center gap-3 text-[9px] font-bold tracking-[0.2em] text-[#999]">
+          <motion.div
+            initial={{ opacity: 0, x: reduce ? 0 : -50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.9, ease: EASE, delay: 1.3 }}
+            className="relative z-10 mt-12 flex items-center gap-3 text-[9px] font-bold tracking-[0.2em] text-[#999]"
+          >
             <span className="h-px w-10 bg-[#F6BD12]" />
             DESIGNED AROUND THE RIDE
-          </div>
+          </motion.div>
         </div>
 
-        <div className="group relative min-h-[430px] overflow-hidden bg-[#e7e6df] lg:min-h-[690px]">
-          <Image
-            src={heroImage}
-            alt="Cyclist riding outdoors"
-            fill
-            priority
-            unoptimized
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover transition-transform duration-[1800ms] ease-out group-hover:scale-[1.035]"
-          />
+        {/* image opens from the centre to all four edges */}
+        <motion.div
+          initial={{
+            clipPath: reduce ? "inset(0% 0% 0% 0%)" : "inset(42% 42% 42% 42%)",
+          }}
+          animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+          transition={{ duration: 1.5, ease: EASE }}
+          className="group relative min-h-[430px] overflow-hidden bg-[#e7e6df] lg:min-h-[690px]"
+        >
+          <motion.div
+            initial={{ scale: reduce ? 1 : 1.35 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: reduce ? 0 : 2.4, ease: "easeOut" }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={heroImage}
+              alt="Cyclist riding outdoors"
+              fill
+              priority
+              unoptimized
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover transition-transform duration-[1800ms] ease-out group-hover:scale-[1.035]"
+            />
+          </motion.div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/5" />
 
-          <div className="absolute right-5 top-5 flex items-center gap-2 text-[9px] font-bold tracking-[0.2em] text-white sm:right-8 sm:top-8">
+          <motion.div
+            initial={{ opacity: 0, x: reduce ? 0 : 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.9, ease: EASE, delay: 1.2 }}
+            className="absolute right-5 top-5 flex items-center gap-2 text-[9px] font-bold tracking-[0.2em] text-white sm:right-8 sm:top-8"
+          >
             <span className="h-2 w-2 rounded-full bg-[#F6BD12]" />
             FLYING WHEEL / EST. FOR EVERY RIDE
-          </div>
+          </motion.div>
 
           <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-9 sm:left-8 sm:right-8">
-            <div className="text-white">
+            <motion.div
+              initial={{ opacity: 0, y: reduce ? 0 : 60 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, ease: EASE, delay: 1.4 }}
+              className="text-white"
+            >
               <p className="mb-2 text-[9px] font-bold tracking-[0.25em] text-[#F6BD12]">
                 FIND YOUR NEXT ADVENTURE
               </p>
@@ -174,16 +249,23 @@ export default function HomeRideShowcase() {
                 <br />
                 ENDLESS POSSIBILITIES.
               </p>
-            </div>
-            <Link
-              href="/shop"
-              aria-label="Explore bicycles"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F6BD12] text-black transition-transform duration-300 hover:scale-110"
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, x: reduce ? 0 : 60 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.9, ease: EASE, delay: 1.6 }}
+              className="shrink-0"
             >
-              <ArrowUpRight size={21} />
-            </Link>
+              <Link
+                href="/shop"
+                aria-label="Explore bicycles"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F6BD12] text-black transition-transform duration-300 hover:scale-110"
+              >
+                <ArrowUpRight size={21} />
+              </Link>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* FEATURED COLLECTION */}

@@ -3,23 +3,18 @@
 /**
  * Needs: npm i framer-motion gsap
  *
- * BRAND PALETTE (same as About page)
- *  Golden Yellow  #F6BD12  accent / CTA
- *  Dark gold      #C58C00  small labels + numbers on light backgrounds
- *  Charcoal       #171717  headings / dark sections
- *  Warm White     #FAFAF8  page background
- *  Pure White     #FFFFFF  alternate sections / cards
- *  Muted Grey     #777777  body text
- *  Soft Grey      #E8E6DF  borders / dividers
+ * SAME animation system as before (Framer: 4-side hero landing, entrances,
+ * tilt cards, filter pill | GSAP: progress bar, velocity marquee, scrubbed intro
+ * lines, character reveals, pinned scene, benefit rows flying in, CTA converge).
  *
- * LAYOUT (same as About page)
- *  px-5 sm:px-10 lg:px-[7%], max-w-[1450px], extrabold uppercase headings
- *  with tight tracking, gold section labels, outline pill buttons.
- *
- * ANIMATION
- *  Framer Motion -> hero landing (all 4 sides), entrances, tilt cards, filter pill
- *  GSAP          -> progress bar, scroll-velocity marquee, scrubbed intro lines,
- *                   character reveals, pinned editorial scene, benefit cards, CTA
+ * NEW layout (matches the new About page):
+ *  - Split hero (text left, arch/rounded photo lands from the right)
+ *  - Dark marquee band
+ *  - Centered intro
+ *  - Categories: sticky sidebar (heading, search, vertical filters) + 2-col light cards
+ *  - Centered pinned scene
+ *  - Benefits as full-width rows
+ *  - Centered yellow CTA
  */
 
 import Image from "next/image";
@@ -143,11 +138,9 @@ const marqueeWords = ["MOUNTAIN", "ROAD", "HYBRID", "CITY", "ELECTRIC", "KIDS"];
 function useHydratedReducedMotion() {
   const [hydrated, setHydrated] = useState(false);
   const prefersReducedMotion = useReducedMotion();
-
   useEffect(() => {
     setHydrated(true);
   }, []);
-
   return hydrated && prefersReducedMotion;
 }
 
@@ -194,17 +187,20 @@ function Enter({
   );
 }
 
-/** Same label style as the About page. */
 function SectionLabel({
   children,
   light = false,
+  center = false,
 }: {
   children: React.ReactNode;
   light?: boolean;
+  center?: boolean;
 }) {
   return (
     <p
-      className={`mb-4 text-[10px] font-bold uppercase tracking-[0.28em] sm:text-[11px] ${light ? "text-[#F6BD12]" : "text-[#C58C00]"}`}
+      className={`mb-4 text-[10px] font-bold uppercase tracking-[0.28em] sm:text-[11px] ${
+        light ? "text-[#F6BD12]" : "text-[#C58C00]"
+      } ${center ? "text-center" : ""}`}
     >
       {children}
     </p>
@@ -289,7 +285,7 @@ function ArrowIcon({ className = "" }: { className?: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* CARD: tilt, cut corner, angled image                                */
+/* CARD: tilt, light card, photo on top                                */
 /* ------------------------------------------------------------------ */
 
 function BikeCard({
@@ -302,15 +298,15 @@ function BikeCard({
   const reduce = useReducedMotion();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
-  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-9, 9]), {
+  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-7, 7]), {
     stiffness: 150,
     damping: 18,
   });
-  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [9, -9]), {
+  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [7, -7]), {
     stiffness: 150,
     damping: 18,
   });
-  const imgX = useTransform(mx, [-0.5, 0.5], [18, -18]);
+  const imgX = useTransform(mx, [-0.5, 0.5], [14, -14]);
 
   const from: Dir = (["left", "bottom", "right"] as Dir[])[index % 3];
   const o = reduce ? { x: 0, y: 0 } : offset(from, 120);
@@ -322,7 +318,7 @@ function BikeCard({
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       exit={{ opacity: 0, scale: 0.9 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.9, ease: EASE, delay: (index % 3) * 0.08 }}
+      transition={{ duration: 0.9, ease: EASE, delay: (index % 2) * 0.08 }}
       className="min-w-0 [perspective:1100px]"
     >
       <motion.div
@@ -346,63 +342,57 @@ function BikeCard({
         <Link
           href={`/contact?interest=${category.id}`}
           aria-label={`Explore ${category.name}`}
-          className="relative block overflow-hidden bg-[#171717] text-white outline-none focus-visible:ring-2 focus-visible:ring-[#F6BD12]"
-          style={{
-            clipPath:
-              "polygon(0 0, calc(100% - 56px) 0, 100% 56px, 100% 100%, 0 100%)",
-          }}
+          className="relative block overflow-hidden rounded-2xl border border-[#E8E6DF] bg-white outline-none transition-colors duration-500 hover:border-[#D7A600] focus-visible:ring-2 focus-visible:ring-[#F6BD12]"
         >
-          <span className="pointer-events-none absolute -right-2 top-20 z-0 text-[190px] font-extrabold leading-none tracking-[-0.08em] text-white/[0.05]">
-            {category.number}
-          </span>
-
-          <div
-            className="relative z-10 aspect-[4/3.6] overflow-hidden"
-            style={{ clipPath: "polygon(0 0, 100% 0, 100% 84%, 0 100%)" }}
-          >
+          <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e8e2]">
             <motion.div
               style={{ x: reduce ? 0 : imgX }}
-              className="absolute -inset-x-6 inset-y-0"
+              className="absolute -inset-x-5 inset-y-0"
             >
               <Image
                 src={category.image}
                 alt={category.name}
                 fill
                 unoptimized
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 40vw"
                 className="object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-110"
               />
             </motion.div>
-            <div className="absolute inset-0 bg-gradient-to-t from-[#171717] via-transparent to-black/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
             <span className="absolute left-5 top-5 bg-[#F6BD12] px-3 py-2 text-[9px] font-extrabold tracking-widest text-black">
               {category.count}
             </span>
+            <span
+              className="absolute bottom-3 right-5 text-[64px] font-extrabold leading-none tracking-[-0.06em] text-transparent sm:text-[80px]"
+              style={{ WebkitTextStroke: "1.5px rgba(255,255,255,0.85)" }}
+            >
+              {category.number}
+            </span>
           </div>
 
-          <Wheel
-            duration={9}
-            className="pointer-events-none absolute -bottom-14 -right-14 z-0 h-40 w-40 text-white/10 transition-all duration-700 group-hover:-bottom-8 group-hover:-right-8 group-hover:text-[#F6BD12]/60"
-          />
-
           <div
-            className="relative z-20 -mt-6 px-6 pb-7 sm:px-7"
-            style={{ transform: "translateZ(40px)" }}
+            className="relative px-6 pb-6 pt-6 sm:px-7"
+            style={{ transform: "translateZ(30px)" }}
           >
-            <p className="mb-2 text-[9px] font-extrabold tracking-[0.22em] text-[#F6BD12]">
+            <Wheel
+              duration={9}
+              className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 text-[#E8E6DF] transition-colors duration-500 group-hover:text-[#F6BD12]"
+            />
+            <p className="mb-2 text-[9px] font-extrabold tracking-[0.22em] text-[#C58C00]">
               {category.tagline}
             </p>
-            <h3 className="text-2xl font-extrabold uppercase leading-none tracking-[-0.05em] sm:text-[32px]">
+            <h3 className="text-2xl font-extrabold uppercase leading-none tracking-[-0.05em] text-[#171717] sm:text-[30px]">
               {category.name}
             </h3>
-            <p className="mt-4 min-h-[56px] max-w-[300px] text-[13px] leading-7 text-white/60">
+            <p className="mt-4 min-h-[56px] max-w-[340px] text-[13px] leading-7 text-[#777]">
               {category.description}
             </p>
 
-            <div className="mt-5 flex items-center justify-between border-t border-white/15 pt-5">
-              <span className="text-[10px] font-extrabold tracking-[0.15em] text-white/85">
+            <div className="mt-5 flex items-center justify-between border-t border-black/15 pt-5">
+              <span className="text-[10px] font-extrabold tracking-[0.15em] text-[#171717]">
                 EXPLORE THIS TYPE
               </span>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 transition-all duration-500 group-hover:rotate-[-45deg] group-hover:bg-[#F6BD12] group-hover:text-black">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#171717] text-white transition-all duration-500 group-hover:rotate-[-45deg] group-hover:bg-[#F6BD12] group-hover:text-black">
                 <ArrowIcon />
               </span>
             </div>
@@ -429,8 +419,8 @@ export default function ShopPageClient() {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const heroImgY = useTransform(heroP, [0, 1], ["0%", "22%"]);
-  const heroTextY = useTransform(heroP, [0, 1], ["0%", "-18%"]);
+  const heroImgY = useTransform(heroP, [0, 1], ["0%", "14%"]);
+  const heroTextY = useTransform(heroP, [0, 1], ["0%", "-14%"]);
 
   /* ---------------------------- GSAP ---------------------------- */
   useEffect(() => {
@@ -464,11 +454,7 @@ export default function ShopPageClient() {
         ScrollTrigger.create({
           onUpdate: (self) => {
             const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 250, 7);
-            gsap.to(track, {
-              timeScale: boost,
-              duration: 0.2,
-              overwrite: true,
-            });
+            gsap.to(track, { timeScale: boost, duration: 0.2, overwrite: true });
             gsap.to(track, {
               timeScale: 1,
               duration: 1.2,
@@ -518,12 +504,7 @@ export default function ShopPageClient() {
             scrub: 0.6,
           },
         });
-        tl.fromTo(
-          "[data-ed-img]",
-          { scale: 1.3 },
-          { scale: 1, ease: "none" },
-          0,
-        )
+        tl.fromTo("[data-ed-img]", { scale: 1.3 }, { scale: 1, ease: "none" }, 0)
           .fromTo(
             "[data-ed-wheel]",
             { rotate: 0 },
@@ -543,7 +524,7 @@ export default function ShopPageClient() {
             0.9,
           );
 
-        // 6. benefit cards fly in from different sides
+        // 6. benefit rows fly in from different sides
         gsap.utils.toArray<HTMLElement>(".benefit").forEach((el, i) => {
           gsap.from(el, {
             x: Number(el.dataset.x),
@@ -605,7 +586,7 @@ export default function ShopPageClient() {
   return (
     <main
       ref={rootRef}
-      className="overflow-x-clip bg-[#FAFAF8] font-[var(--font-inter)] text-[#171717]"
+      className="overflow-x-clip bg-[#F4F3EE] font-[var(--font-inter)] text-[#171717]"
     >
       {/* scroll progress (GSAP) */}
       <div
@@ -613,99 +594,43 @@ export default function ShopPageClient() {
         className="fixed left-0 top-0 z-50 h-[3px] w-full origin-left scale-x-0 bg-[#F6BD12]"
       />
 
-      {/* ============================ HERO (Framer Motion landing) ============================ */}
+      {/* ============================ HERO — split layout, Framer landing ============================ */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[680px] items-center overflow-hidden bg-[#171717] pt-24 sm:min-h-[760px] lg:min-h-[880px]"
+        className="relative overflow-hidden px-5 pb-10 pt-28 sm:px-10 sm:pt-36 lg:px-[5%]"
       >
-        {/* centre -> all four edges */}
-        <motion.div
-          className="absolute inset-0"
-          initial={{
-            clipPath: "inset(42% 42% 42% 42%)",
-          }}
-          animate={{
-            clipPath: "inset(0% 0% 0% 0%)",
-          }}
-          transition={{
-            duration: 1.5 * T,
-            ease: EASE,
-          }}
-        >
-          <motion.div
-            className="absolute inset-0 scale-110"
-            style={{ y: heroImgY }}
-          >
-            <motion.div
-              className="absolute inset-0"
-              initial={{ scale: 1.35 }}
-              animate={{ scale: 1 }}
-              transition={{
-                duration: reduce ? 0 : 2.4,
-                ease: "easeOut",
-              }}
-            >
-              <Image
-                src="https://images.unsplash.com/photo-1544191696-15693072e0b8?auto=format&fit=crop&w=2200&q=90"
-                alt="Cyclist exploring an outdoor mountain trail"
-                fill
-                priority
-                unoptimized
-                sizes="100vw"
-                className="object-cover object-center"
-              />
-            </motion.div>
-          </motion.div>
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-        </motion.div>
-
-        {/* wheel from the RIGHT */}
-        <motion.div
-          className="pointer-events-none absolute -right-[18vw] top-1/2 hidden -translate-y-1/2 text-white/25 lg:block"
-          initial={{ x: reduce ? 0 : 500, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 1.6, ease: EASE, delay: 1.1 * T }}
-        >
-          <Wheel
-            className="h-[52vw] max-h-[780px] w-[52vw] max-w-[780px]"
-            duration={30}
-          />
-        </motion.div>
-
         {/* ghost word from the BOTTOM */}
         <motion.div
-          className="pointer-events-none absolute bottom-0 left-[38%] hidden select-none text-[22vw] font-extrabold leading-[0.8] tracking-[-0.08em] text-white/[0.07] lg:block"
+          className="pointer-events-none absolute -bottom-4 left-[2%] hidden select-none text-[22vw] font-extrabold leading-[0.8] tracking-[-0.08em] text-[#171717]/[0.045] lg:block"
           initial={{ y: reduce ? 0 : "100%" }}
           animate={{ y: "8%" }}
-          transition={{ duration: 1.6, ease: EASE, delay: 1 * T }}
+          transition={{ duration: 1.6, ease: EASE, delay: 0.5 * T }}
         >
           RIDE
         </motion.div>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-5 pb-28 sm:px-10 lg:px-[7%]">
-          <motion.div
-            style={{ y: reduce ? 0 : heroTextY }}
-            className="max-w-[980px]"
-          >
+        <div className="relative z-10 mx-auto grid max-w-[1450px] items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+          {/* text column */}
+          <motion.div style={{ y: reduce ? 0 : heroTextY }}>
             {/* TOP */}
             <motion.p
               initial={{ opacity: 0, y: reduce ? 0 : -60 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 1.0 * T }}
-              className="mb-6 text-[10px] font-bold uppercase tracking-[0.3em] text-[#F6BD12] sm:text-[11px]"
+              transition={{ duration: 0.9, ease: EASE, delay: 0.3 * T }}
+              className="mb-5 inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#C58C00] sm:text-[11px]"
             >
+              <span className="h-[2px] w-10 bg-[#F6BD12]" />
               FLYING WHEEL / BICYCLE COLLECTION
             </motion.p>
 
             {/* LEFT and RIGHT */}
-            <h1 className="text-[clamp(52px,10vw,148px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em] text-white">
+            <h1 className="text-[clamp(46px,7.5vw,112px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span
                   className="block"
                   initial={{ x: reduce ? 0 : "-110%" }}
                   animate={{ x: 0 }}
-                  transition={{ duration: 1.2, ease: EASE, delay: 1.1 * T }}
+                  transition={{ duration: 1.2, ease: EASE, delay: 0.4 * T }}
                 >
                   FIND YOUR
                 </motion.span>
@@ -713,10 +638,13 @@ export default function ShopPageClient() {
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span
                   className="block"
-                  style={{ WebkitTextStroke: "2px #fff", color: "transparent" }}
+                  style={{
+                    WebkitTextStroke: "2px #171717",
+                    color: "transparent",
+                  }}
                   initial={{ x: reduce ? 0 : "110%" }}
                   animate={{ x: 0 }}
-                  transition={{ duration: 1.2, ease: EASE, delay: 1.25 * T }}
+                  transition={{ duration: 1.2, ease: EASE, delay: 0.55 * T }}
                 >
                   PERFECT RIDE.
                 </motion.span>
@@ -726,8 +654,8 @@ export default function ShopPageClient() {
             <motion.p
               initial={{ opacity: 0, x: reduce ? 0 : -80 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 1, ease: EASE, delay: 1.5 * T }}
-              className="mt-8 max-w-[500px] text-sm leading-7 text-white/75 sm:text-base sm:leading-8"
+              transition={{ duration: 1, ease: EASE, delay: 0.9 * T }}
+              className="mt-8 max-w-[500px] text-sm leading-8 text-[#777] sm:text-base"
             >
               From mountain adventures to everyday city rides. Discover bicycles
               that match your lifestyle, passion and the road ahead.
@@ -737,8 +665,8 @@ export default function ShopPageClient() {
             <motion.div
               initial={{ opacity: 0, y: reduce ? 0 : 80 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1, ease: EASE, delay: 1.65 * T }}
-              className="mt-10 flex flex-wrap items-center gap-6"
+              transition={{ duration: 1, ease: EASE, delay: 1.1 * T }}
+              className="mt-9 flex flex-wrap items-center gap-6"
             >
               <a
                 href="#bicycle-categories"
@@ -749,36 +677,87 @@ export default function ShopPageClient() {
               </a>
               <Link
                 href="/contact"
-                className="text-[10px] font-extrabold tracking-[0.15em] text-white transition-opacity hover:opacity-70"
+                className="text-[10px] font-extrabold tracking-[0.15em] transition-opacity hover:opacity-70"
               >
                 NEED HELP? ↗
               </Link>
             </motion.div>
           </motion.div>
+
+          {/* image column — lands from the RIGHT, opens from the centre */}
+          <motion.div
+            className="relative"
+            initial={{ x: reduce ? 0 : 400, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 1.6, ease: EASE, delay: 0.6 * T }}
+          >
+            <Wheel
+              className="pointer-events-none absolute -right-14 -top-14 z-0 h-44 w-44 text-[#D9D6CB] sm:h-56 sm:w-56"
+              duration={30}
+            />
+            <motion.div
+              className="relative z-10 h-[400px] overflow-hidden rounded-[28px] bg-[#e9e8e2] sm:h-[540px] lg:h-[660px]"
+              initial={{ clipPath: "inset(42% 42% 42% 42%)" }}
+              animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+              transition={{ duration: 1.5 * T, ease: EASE, delay: 0.7 * T }}
+            >
+              <motion.div
+                className="absolute inset-x-0 -inset-y-[8%]"
+                style={{ y: reduce ? 0 : heroImgY }}
+              >
+                <motion.div
+                  className="absolute inset-0"
+                  initial={{ scale: 1.35 }}
+                  animate={{ scale: 1 }}
+                  transition={{
+                    duration: reduce ? 0 : 2.4,
+                    ease: "easeOut",
+                    delay: 0.7 * T,
+                  }}
+                >
+                  <Image
+                    src="https://images.unsplash.com/photo-1544191696-15693072e0b8?auto=format&fit=crop&w=1800&q=90"
+                    alt="Cyclist exploring an outdoor mountain trail"
+                    fill
+                    priority
+                    unoptimized
+                    sizes="(max-width: 1024px) 100vw, 55vw"
+                    className="object-cover object-center"
+                  />
+                </motion.div>
+              </motion.div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+            </motion.div>
+            <div className="absolute -bottom-5 left-4 z-20 rounded-2xl bg-[#F6BD12] px-6 py-4 shadow-xl sm:-left-8">
+              <p className="text-[10px] font-extrabold tracking-[0.2em] text-black">
+                6 WAYS TO RIDE
+              </p>
+            </div>
+          </motion.div>
         </div>
 
         {/* bottom bar */}
-        <div className="absolute bottom-7 left-5 right-5 z-10 sm:left-10 sm:right-10 lg:left-[7%] lg:right-[7%]">
+        <div className="relative z-10 mx-auto mt-14 max-w-[1450px]">
           <motion.div
-            className="h-px origin-left bg-white/30"
+            className="h-px origin-left bg-black/15"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 1.4, ease: EASE, delay: 1.8 * T }}
+            transition={{ duration: 1.4, ease: EASE, delay: 1.3 * T }}
           />
           <div className="flex items-center justify-between pt-5">
             <motion.span
               initial={{ opacity: 0, x: reduce ? 0 : -50 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 2 * T }}
-              className="text-[9px] font-bold tracking-[0.25em] text-white/60"
+              transition={{ duration: 0.9, ease: EASE, delay: 1.5 * T }}
+              className="text-[9px] font-bold tracking-[0.25em] text-[#777]"
             >
               DESIGNED FOR EVERY JOURNEY
             </motion.span>
             <motion.span
               initial={{ opacity: 0, x: reduce ? 0 : 50 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.9, ease: EASE, delay: 2 * T }}
-              className="text-[9px] font-bold tracking-[0.25em] text-white/60"
+              transition={{ duration: 0.9, ease: EASE, delay: 1.5 * T }}
+              className="text-[9px] font-bold tracking-[0.25em] text-[#777]"
             >
               SCROLL TO EXPLORE ↓
             </motion.span>
@@ -786,21 +765,18 @@ export default function ShopPageClient() {
         </div>
       </section>
 
-      {/* ============================ MARQUEE (GSAP, same strip style as About brands) ============================ */}
-      <div
-        className="overflow-hidden border-b border-[#E8E6DF] bg-white py-5"
-        aria-hidden="true"
-      >
+      {/* ============================ MARQUEE (GSAP velocity) ============================ */}
+      <div className="overflow-hidden bg-[#171717] py-5" aria-hidden="true">
         <div data-marquee className="flex w-max gap-12 whitespace-nowrap">
           {Array.from({ length: 8 }).flatMap((_, r) =>
             marqueeWords.map((w) => (
               <span
                 key={`${r}-${w}`}
-                className="flex items-center gap-12 text-3xl font-extrabold leading-none tracking-[-0.06em] text-[#171717] sm:text-4xl"
+                className="flex items-center gap-12 text-3xl font-extrabold leading-none tracking-[-0.06em] text-white sm:text-4xl"
               >
                 {w}
                 <Wheel
-                  className="h-7 w-7 text-[#C58C00] sm:h-8 sm:w-8"
+                  className="h-7 w-7 text-[#F6BD12] sm:h-8 sm:w-8"
                   duration={6}
                 />
               </span>
@@ -809,14 +785,17 @@ export default function ShopPageClient() {
         </div>
       </div>
 
-      {/* ============================ INTRO (GSAP scrub) ============================ */}
-      <section data-intro className="px-5 py-20 sm:px-10 lg:px-[7%] lg:py-28">
+      {/* ============================ INTRO — centered (GSAP scrub) ============================ */}
+      <section
+        data-intro
+        className="overflow-hidden px-5 py-20 text-center sm:px-10 lg:px-[5%] lg:py-28"
+      >
         <div className="mx-auto max-w-[1450px]">
           <Enter from="top" distance={60}>
-            <SectionLabel>THE RIGHT BIKE CHANGES EVERYTHING</SectionLabel>
+            <SectionLabel center>THE RIGHT BIKE CHANGES EVERYTHING</SectionLabel>
           </Enter>
 
-          <div className="text-[clamp(56px,12vw,180px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
+          <div className="text-[clamp(52px,11vw,170px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
             <div data-intro-a className="whitespace-nowrap">
               EVERY RIDER.
             </div>
@@ -829,11 +808,8 @@ export default function ShopPageClient() {
             </div>
           </div>
 
-          <Enter
-            from="right"
-            className="mt-8 flex flex-col justify-between gap-6 border-t border-black/15 pt-6 md:flex-row md:items-end"
-          >
-            <p className="max-w-[580px] text-sm leading-7 text-[#777] sm:text-base sm:leading-8">
+          <Enter from="bottom" distance={60} className="mx-auto mt-10 max-w-[640px]">
+            <p className="text-sm leading-8 text-[#777] sm:text-base">
               Whether you love the thrill of off-road trails, the speed of open
               roads or the comfort of everyday cycling, there is a bicycle for
               your next adventure. Explore our bicycle categories and find your
@@ -841,7 +817,7 @@ export default function ShopPageClient() {
             </p>
             <a
               href="#bicycle-categories"
-              className="inline-flex h-[48px] w-fit shrink-0 items-center justify-center gap-5 rounded-full border border-[#D7A600] px-7 text-[10px] font-extrabold tracking-[0.13em] transition-all duration-300 hover:bg-[#F6BD12]"
+              className="mt-8 inline-flex h-[48px] w-fit shrink-0 items-center justify-center gap-5 rounded-full border border-[#D7A600] px-7 text-[10px] font-extrabold tracking-[0.13em] transition-all duration-300 hover:bg-[#F6BD12]"
             >
               BROWSE CATEGORIES
               <span className="text-base">↓</span>
@@ -850,66 +826,36 @@ export default function ShopPageClient() {
         </div>
       </section>
 
-      {/* ============================ CATEGORIES ============================ */}
+      {/* ============================ CATEGORIES — sticky sidebar + 2-col cards ============================ */}
       <section
         id="bicycle-categories"
-        className="scroll-mt-10 bg-white px-5 py-20 sm:px-10 lg:px-[7%] lg:py-28"
+        className="scroll-mt-10 bg-white px-5 py-20 sm:px-10 lg:px-[5%] lg:py-28"
       >
-        <div className="mx-auto max-w-[1450px]">
-          <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <Enter from="left">
-                <SectionLabel>EXPLORE OUR COLLECTION</SectionLabel>
-              </Enter>
-              <h2
-                data-chars
-                className="text-[clamp(44px,7vw,100px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
-              >
-                <Chars text="CHOOSE YOUR" />
-                <br />
-                <Chars text="RIDE." />
-              </h2>
-            </div>
-            <Enter from="right">
-              <p className="max-w-[370px] text-sm leading-7 text-[#777]">
+        <div className="mx-auto grid max-w-[1450px] gap-12 lg:grid-cols-[320px_1fr] lg:gap-14">
+          {/* sidebar */}
+          <aside className="lg:sticky lg:top-28 lg:self-start">
+            <Enter from="left">
+              <SectionLabel>EXPLORE OUR COLLECTION</SectionLabel>
+            </Enter>
+            <h2
+              data-chars
+              className="text-[clamp(44px,5vw,68px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
+            >
+              <Chars text="CHOOSE" />
+              <br />
+              <Chars text="YOUR" />
+              <br />
+              <Chars text="RIDE." />
+            </h2>
+            <Enter from="bottom" distance={40} delay={0.1}>
+              <p className="mt-5 max-w-[300px] text-sm leading-7 text-[#777]">
                 Six different ways to ride. Find the bicycle that fits your
                 personality and your journey.
               </p>
             </Enter>
-          </div>
 
-          <Enter from="top" distance={50}>
-            <div className="mb-12 flex flex-col gap-5 border-y border-black/15 py-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {filters.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setActiveCategory(f.id)}
-                    aria-pressed={activeCategory === f.id}
-                    className={`relative rounded-full border px-5 py-3 text-[10px] font-extrabold tracking-[0.13em] transition-colors duration-300 ${
-                      activeCategory === f.id
-                        ? "border-[#F6BD12] text-black"
-                        : "border-[#E8E6DF] text-[#777] hover:border-[#D7A600] hover:text-black"
-                    }`}
-                  >
-                    {activeCategory === f.id && (
-                      <motion.span
-                        layoutId="filter-pill"
-                        className="absolute -inset-px rounded-full bg-[#F6BD12]"
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 32,
-                        }}
-                      />
-                    )}
-                    <span className="relative z-10">{f.name}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative w-full lg:max-w-[260px]">
+            <Enter from="left" distance={60} delay={0.15}>
+              <div className="relative mt-8">
                 <input
                   type="search"
                   value={search}
@@ -932,44 +878,73 @@ export default function ShopPageClient() {
                   <path d="m16 16 4 4" />
                 </svg>
               </div>
-            </div>
-          </Enter>
 
-          <motion.div
-            layout
-            className="grid gap-x-7 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            <AnimatePresence mode="popLayout">
-              {filteredCategories.map((category, i) => (
-                <BikeCard key={category.id} category={category} index={i} />
-              ))}
-            </AnimatePresence>
-          </motion.div>
+              <div className="mt-5 flex flex-wrap gap-2 lg:flex-col lg:gap-2">
+                {filters.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setActiveCategory(f.id)}
+                    aria-pressed={activeCategory === f.id}
+                    className={`relative rounded-full border px-5 py-3 text-left text-[10px] font-extrabold tracking-[0.13em] transition-colors duration-300 ${
+                      activeCategory === f.id
+                        ? "border-[#F6BD12] text-black"
+                        : "border-[#E8E6DF] text-[#777] hover:border-[#D7A600] hover:text-black"
+                    }`}
+                  >
+                    {activeCategory === f.id && (
+                      <motion.span
+                        layoutId="filter-pill"
+                        className="absolute -inset-px rounded-full bg-[#F6BD12]"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
+                      />
+                    )}
+                    <span className="relative z-10">{f.name}</span>
+                  </button>
+                ))}
+              </div>
+            </Enter>
+          </aside>
 
-          {filteredCategories.length === 0 && (
-            <div className="py-20 text-center">
-              <p className="text-2xl font-extrabold uppercase tracking-[-0.05em]">
-                No bicycles found.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setActiveCategory("all");
-                }}
-                className="mt-5 rounded-full bg-[#F6BD12] px-7 py-3 text-[10px] font-extrabold tracking-[0.13em] text-black"
-              >
-                CLEAR FILTERS
-              </button>
-            </div>
-          )}
+          {/* cards */}
+          <div>
+            <motion.div layout className="grid gap-6 sm:grid-cols-2">
+              <AnimatePresence mode="popLayout">
+                {filteredCategories.map((category, i) => (
+                  <BikeCard key={category.id} category={category} index={i} />
+                ))}
+              </AnimatePresence>
+            </motion.div>
+
+            {filteredCategories.length === 0 && (
+              <div className="py-20 text-center">
+                <p className="text-2xl font-extrabold uppercase tracking-[-0.05em]">
+                  No bicycles found.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setActiveCategory("all");
+                  }}
+                  className="mt-5 rounded-full bg-[#F6BD12] px-7 py-3 text-[10px] font-extrabold tracking-[0.13em] text-black"
+                >
+                  CLEAR FILTERS
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* ============================ PINNED EDITORIAL (GSAP) ============================ */}
+      {/* ============================ PINNED SCENE — centered (GSAP) ============================ */}
       <section
         data-editorial
-        className="relative flex h-screen min-h-[620px] items-center overflow-hidden bg-[#171717]"
+        className="relative flex h-screen min-h-[620px] items-center justify-center overflow-hidden bg-[#171717]"
       >
         <div data-ed-img className="absolute inset-0">
           <Image
@@ -981,21 +956,21 @@ export default function ShopPageClient() {
             className="object-cover"
           />
         </div>
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-black/65" />
 
         <div
           data-ed-wheel
-          className="pointer-events-none absolute -left-24 bottom-[-120px] text-white/20"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/15"
         >
           <svg
             viewBox="0 0 200 200"
-            className="h-[420px] w-[420px]"
+            className="h-[560px] w-[560px] max-w-[110vw] sm:h-[760px] sm:w-[760px]"
             fill="none"
             stroke="currentColor"
             aria-hidden="true"
           >
-            <circle cx="100" cy="100" r="95" strokeWidth="6" />
-            <circle cx="100" cy="100" r="9" strokeWidth="4" />
+            <circle cx="100" cy="100" r="95" strokeWidth="4" />
+            <circle cx="100" cy="100" r="9" strokeWidth="3" />
             {Array.from({ length: 24 }).map((_, i) => (
               <line
                 key={i}
@@ -1003,23 +978,27 @@ export default function ShopPageClient() {
                 y1="109"
                 x2="100"
                 y2="16"
-                strokeWidth="0.9"
+                strokeWidth="0.7"
                 transform={`rotate(${i * 15} 100 100)`}
               />
             ))}
           </svg>
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-5 sm:px-10 lg:px-[7%]">
-          <SectionLabel light>THE WORLD IS YOUR PLAYGROUND</SectionLabel>
+        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-5 text-center sm:px-10 lg:px-[5%]">
+          <SectionLabel light center>
+            THE WORLD IS YOUR PLAYGROUND
+          </SectionLabel>
           <h2 className="text-[clamp(52px,10vw,148px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em] text-white">
             <span className="ed-word inline-block">RIDE</span>{" "}
             <span className="ed-word inline-block">BEYOND</span>
             <br />
-            <span className="ed-word inline-block">LIMITS.</span>
+            <span className="ed-word inline-block">
+              LIMITS<span className="text-[#F6BD12]">.</span>
+            </span>
           </h2>
           <div data-ed-copy>
-            <p className="mt-8 max-w-[480px] text-sm leading-7 text-white/75 sm:text-base sm:leading-8">
+            <p className="mx-auto mt-8 max-w-[480px] text-sm leading-7 text-white/75 sm:text-base sm:leading-8">
               The road ends. The adventure doesn&apos;t. Find the freedom to
               explore more, go further and make every ride count.
             </p>
@@ -1034,45 +1013,46 @@ export default function ShopPageClient() {
         </div>
       </section>
 
-      {/* ============================ WHY FLYING WHEEL ============================ */}
-      <section className="px-5 py-20 sm:px-10 lg:px-[7%] lg:py-28">
+      {/* ============================ BENEFITS — full-width rows (GSAP fly-in) ============================ */}
+      <section className="px-5 py-20 sm:px-10 lg:px-[5%] lg:py-28">
         <div className="mx-auto max-w-[1450px]">
-          <div className="mx-auto mb-14 max-w-[760px] text-center">
-            <Enter from="top" distance={50}>
-              <SectionLabel>THE FLYING WHEEL DIFFERENCE</SectionLabel>
-            </Enter>
-            <h2
-              data-chars
-              className="text-[clamp(40px,6vw,84px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
-            >
-              <Chars text="MORE THAN JUST BICYCLES." />
-            </h2>
-            <Enter from="bottom" distance={40} delay={0.2}>
-              <p className="mt-5 text-sm text-[#777]">
+          <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <Enter from="left">
+                <SectionLabel>THE FLYING WHEEL DIFFERENCE</SectionLabel>
+              </Enter>
+              <h2
+                data-chars
+                className="max-w-[900px] text-[clamp(40px,6vw,84px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
+              >
+                <Chars text="MORE THAN JUST BICYCLES." />
+              </h2>
+            </div>
+            <Enter from="right">
+              <p className="max-w-[340px] text-sm leading-7 text-[#777]">
                 It is about finding the right ride, enjoying the journey and
                 making every moment count.
               </p>
             </Enter>
           </div>
 
-          <div className="grid gap-6 border-t border-black/15 pt-10 md:grid-cols-3">
+          <div className="border-t border-black/15">
             {benefits.map((b, i) => (
               <div key={b.title} data-x={b.x} data-y={b.y} className="benefit">
-                <div className="group relative h-full overflow-hidden border border-[#E8E6DF] bg-white p-8 transition-all duration-500 hover:-translate-y-2 hover:border-[#D7A600] sm:p-10">
-                  <Wheel
-                    duration={12}
-                    className="absolute -right-12 -top-12 h-40 w-40 text-[#E8E6DF] transition-colors duration-500 group-hover:text-[#F6BD12]"
-                  />
+                <div className="group relative grid items-center gap-3 overflow-hidden border-b border-black/15 px-2 py-8 transition-colors duration-500 hover:bg-[#F6BD12]/15 md:grid-cols-[80px_1.2fr_1fr_auto] md:gap-8 md:px-6 md:py-10">
                   <span className="text-[10px] font-bold tracking-widest text-[#C58C00]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="mt-20 text-lg font-extrabold uppercase tracking-[-0.04em]">
+                  <h3 className="text-[clamp(26px,3.6vw,52px)] font-extrabold uppercase leading-none tracking-[-0.05em] transition-transform duration-500 group-hover:translate-x-2">
                     {b.title}
                   </h3>
-                  <div className="my-4 h-[2px] w-9 bg-[#F6BD12] transition-all duration-500 group-hover:w-16" />
-                  <p className="max-w-[300px] text-[13px] leading-7 text-[#777]">
+                  <p className="max-w-[380px] text-[13px] leading-7 text-[#777] sm:text-sm">
                     {b.description}
                   </p>
+                  <Wheel
+                    duration={10}
+                    className="hidden h-12 w-12 text-[#C58C00] md:block"
+                  />
                 </div>
               </div>
             ))}
@@ -1080,24 +1060,30 @@ export default function ShopPageClient() {
         </div>
       </section>
 
-      {/* ============================ FINAL CTA (GSAP converge) ============================ */}
+      {/* ============================ FINAL CTA — centered, converge (GSAP) ============================ */}
       <section
         data-cta
-        className="relative overflow-hidden bg-[#171717] px-5 py-20 text-white sm:px-10 lg:px-[7%] lg:py-28"
+        className="relative overflow-hidden bg-[#171717] px-5 py-20 text-center text-white sm:px-10 lg:px-[5%] lg:py-28"
       >
-        <div className="mx-auto flex max-w-[1450px] flex-col justify-between gap-10 lg:flex-row lg:items-end">
-          <div>
-            <Enter from="top" distance={50}>
-              <SectionLabel light>YOUR NEXT ADVENTURE STARTS HERE</SectionLabel>
-            </Enter>
-            <h2 className="text-[clamp(52px,9vw,128px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
-              <div data-cta-a>LET&apos;S FIND</div>
-              <div data-cta-b>YOUR RIDE.</div>
-            </h2>
-          </div>
+        <Wheel
+          duration={40}
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[620px] w-[620px] -translate-x-1/2 -translate-y-1/2 text-white/[0.05]"
+        />
+        <div className="relative mx-auto max-w-[1450px]">
+          <Enter from="top" distance={50}>
+            <SectionLabel light center>
+              YOUR NEXT ADVENTURE STARTS HERE
+            </SectionLabel>
+          </Enter>
+          <h2 className="text-[clamp(52px,10vw,150px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
+            <div data-cta-a>LET&apos;S FIND</div>
+            <div data-cta-b>
+              YOUR RIDE<span className="text-[#F6BD12]">.</span>
+            </div>
+          </h2>
 
-          <Enter from="bottom" delay={0.2}>
-            <p className="mb-7 max-w-[360px] text-sm leading-7 text-white/70">
+          <Enter from="bottom" delay={0.2} className="mx-auto mt-8 max-w-[440px]">
+            <p className="mb-8 text-sm leading-7 text-white/70">
               Not sure which bicycle is right for you? Talk to our team and
               discover the right ride for your next journey.
             </p>

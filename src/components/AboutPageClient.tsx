@@ -3,11 +3,12 @@
 /**
  * Needs: npm i framer-motion gsap
  *
- * Same animation system as the Shop page:
- *  Framer Motion -> hero landing (all 4 sides), directional entrances, clip-path
- *                   image reveals, image parallax
- *  GSAP          -> progress bar, scroll-velocity marquee, character reveals,
- *                   value cards flying in, converging lines, pinned finale scene
+ * SAME animation system (Framer: 4-side hero landing, directional entrances,
+ * clip-path reveals, parallax | GSAP: progress bar, velocity marquee, char reveals,
+ * cards flying in, converging lines, pinned finale).
+ * NEW layout: split hero, overlapping mission card, sticky-title story with
+ * staggered photos, photo bento for values, centered "road ahead", centered finale.
+ * All images are free Unsplash photos matched to the cycling content.
  */
 
 import Image from "next/image";
@@ -15,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   motion,
+  useInView,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -27,21 +29,18 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 /* ------------------------------------------------------------------ */
 
 const images = {
-  hero: "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=2000&q=90",
-
+  hero: "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=1600&q=90",
   mission:
-    "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1400&q=85",
-
-  story:
-    "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1400&q=85",
-
+    "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1800&q=85",
+  storyA:
+    "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&q=85",
+  storyB:
+    "https://images.unsplash.com/photo-1673870861528-ec5a1c6957fd?auto=format&fit=crop&w=1200&q=85",
   adventure:
-    "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1400&q=85",
-
+    "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=2000&q=85",
   community:
     "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=2200&q=90",
 };
-
 
 const values = [
   {
@@ -51,7 +50,8 @@ const values = [
       "We focus on dependable bicycles, carefully selected parts and useful accessories that make every ride more enjoyable.",
     icon: "✳",
     image:
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=85",
+      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1000&q=85",
+    span: "md:col-span-7",
     x: -160,
     y: 0,
   },
@@ -62,7 +62,8 @@ const values = [
       "We believe every rider has a story. Our goal is to help beginners and experienced cyclists feel confident on every journey.",
     icon: "↗",
     image:
-      "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=800&q=85",
+      "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=1000&q=85",
+    span: "md:col-span-5",
     x: 160,
     y: 0,
   },
@@ -73,7 +74,8 @@ const values = [
       "From choosing your first bicycle to finding the right upgrade, we want to make your cycling decisions easier.",
     icon: "◎",
     image:
-      "https://images.unsplash.com/photo-1673870861528-ec5a1c6957fd?auto=format&fit=crop&w=800&q=85",
+      "https://images.unsplash.com/photo-1673870861528-ec5a1c6957fd?auto=format&fit=crop&w=1000&q=85",
+    span: "md:col-span-5",
     x: -160,
     y: 100,
   },
@@ -84,12 +86,12 @@ const values = [
       "More than a place to shop, Flying Wheel is here to encourage connection, discovery and a shared love of cycling.",
     icon: "⌁",
     image:
-      "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=800&q=85",
+      "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=1000&q=85",
+    span: "md:col-span-7",
     x: 160,
     y: 100,
   },
 ];
-
 
 const marqueeWords = [
   "QUALITY",
@@ -99,6 +101,13 @@ const marqueeWords = [
   "MOUNTAIN",
   "ROAD",
   "EVERYDAY",
+];
+
+const stats = [
+  { k: "Bicycles", v: "Road, MTB & city" },
+  { k: "Parts", v: "Carefully selected" },
+  { k: "Accessories", v: "Built for comfort" },
+  { k: "Support", v: "From first ride on" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -129,11 +138,9 @@ const clipStart: Record<ClipFrom, string> = {
 function useHydratedReducedMotion() {
   const [hydrated, setHydrated] = useState(false);
   const prefersReducedMotion = useReducedMotion();
-
   useEffect(() => {
     setHydrated(true);
   }, []);
-
   return hydrated && prefersReducedMotion;
 }
 
@@ -168,20 +175,24 @@ function Enter({
 function SectionLabel({
   children,
   light = false,
+  center = false,
 }: {
   children: ReactNode;
   light?: boolean;
+  center?: boolean;
 }) {
   return (
     <p
-      className={`mb-4 text-[10px] font-bold uppercase tracking-[0.28em] sm:text-[11px] ${light ? "text-[#F6BD12]" : "text-[#C58C00]"}`}
+      className={`mb-4 text-[10px] font-bold uppercase tracking-[0.28em] sm:text-[11px] ${
+        light ? "text-[#F6BD12]" : "text-[#C58C00]"
+      } ${center ? "text-center" : ""}`}
     >
       {children}
     </p>
   );
 }
 
-/** Masked characters that GSAP animates (class "gchar"). A trailing "." turns gold. */
+/** Masked characters that GSAP animates (class "gchar"). */
 function Chars({ text }: { text: string }) {
   return (
     <>
@@ -263,7 +274,8 @@ function ArrowIcon({ className = "" }: { className?: string }) {
   );
 }
 
-/** Photo that wipes in from a direction (clip-path) and drifts with scroll. */
+/** Photo that wipes in from a direction (clip-path) and drifts with scroll.
+ *  The observed wrapper is NOT clipped, so the in-view trigger always fires. */
 function Photo({
   src,
   alt,
@@ -281,6 +293,7 @@ function Photo({
 }) {
   const reduce = useHydratedReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.05 });
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -288,29 +301,32 @@ function Photo({
   const y = useTransform(scrollYProgress, [0, 1], ["-8%", "8%"]);
 
   return (
-    <motion.div
-      ref={ref}
-      className={`group relative overflow-hidden ${className}`}
-      initial={{ clipPath: reduce ? "inset(0% 0% 0% 0%)" : clipStart[from] }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 1.4, ease: EASE }}
-    >
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
       <motion.div
-        style={{ y: reduce || !parallax ? 0 : y }}
-        className="absolute inset-x-0 -inset-y-[10%]"
+        className="group absolute inset-0 overflow-hidden"
+        initial={false}
+        animate={{
+          clipPath:
+            reduce || inView ? "inset(0% 0% 0% 0%)" : clipStart[from],
+        }}
+        transition={{ duration: 1.4, ease: EASE }}
       >
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          unoptimized
-          priority={priority}
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-110"
-        />
+        <motion.div
+          style={{ y: reduce || !parallax ? 0 : y }}
+          className="absolute inset-x-0 -inset-y-[10%]"
+        >
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            unoptimized
+            priority={priority}
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-110"
+          />
+        </motion.div>
       </motion.div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -361,11 +377,7 @@ export default function AboutPageClient() {
         ScrollTrigger.create({
           onUpdate: (self) => {
             const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 250, 7);
-            gsap.to(track, {
-              timeScale: boost,
-              duration: 0.2,
-              overwrite: true,
-            });
+            gsap.to(track, { timeScale: boost, duration: 0.2, overwrite: true });
             gsap.to(track, {
               timeScale: 1,
               duration: 1.2,
@@ -375,7 +387,7 @@ export default function AboutPageClient() {
           },
         });
 
-        // 3. character reveals on section headings
+        // 3. character reveals on headings
         gsap.utils.toArray<HTMLElement>("[data-chars]").forEach((el) => {
           gsap.from(el.querySelectorAll(".gchar"), {
             yPercent: 120,
@@ -428,12 +440,7 @@ export default function AboutPageClient() {
             scrub: 0.6,
           },
         });
-        tl.fromTo(
-          "[data-ed-img]",
-          { scale: 1.3 },
-          { scale: 1, ease: "none" },
-          0,
-        )
+        tl.fromTo("[data-ed-img]", { scale: 1.3 }, { scale: 1, ease: "none" }, 0)
           .fromTo(
             "[data-ed-wheel]",
             { rotate: 0 },
@@ -471,7 +478,7 @@ export default function AboutPageClient() {
   return (
     <main
       ref={rootRef}
-      className="overflow-x-clip bg-[#FAFAF8] font-[var(--font-inter)] text-[#171717]"
+      className="overflow-x-clip bg-[#F4F3EE] font-[var(--font-inter)] text-[#171717]"
     >
       {/* scroll progress (GSAP) */}
       <div
@@ -479,27 +486,14 @@ export default function AboutPageClient() {
         className="fixed left-0 top-0 z-50 h-[3px] w-full origin-left scale-x-0 bg-[#F6BD12]"
       />
 
-      {/* ============================ 01 HERO (Framer landing from all 4 sides) ============================ */}
+      {/* ============================ HERO — split layout, lands from all 4 sides ============================ */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden px-5 pb-14 pt-32 sm:px-10 sm:pb-20 sm:pt-40 lg:px-[7%]"
+        className="relative overflow-hidden px-5 pb-16 pt-28 sm:px-10 sm:pb-24 sm:pt-36 lg:px-[5%]"
       >
-        {/* wheel from the RIGHT */}
-        <motion.div
-          className="pointer-events-none absolute -right-[16vw] top-1/2 hidden -translate-y-1/2 text-[#E8E6DF] lg:block"
-          initial={{ x: reduce ? 0 : 500, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ duration: 1.6, ease: EASE, delay: 0.6 * T }}
-        >
-          <Wheel
-            className="h-[46vw] max-h-[700px] w-[46vw] max-w-[700px]"
-            duration={30}
-          />
-        </motion.div>
-
         {/* ghost word from the BOTTOM */}
         <motion.div
-          className="pointer-events-none absolute bottom-0 right-[6%] hidden select-none text-[20vw] font-extrabold leading-[0.8] tracking-[-0.08em] text-[#171717]/[0.04] lg:block"
+          className="pointer-events-none absolute -bottom-4 left-[3%] hidden select-none text-[22vw] font-extrabold leading-[0.8] tracking-[-0.08em] text-[#171717]/[0.045] lg:block"
           initial={{ y: reduce ? 0 : "100%" }}
           animate={{ y: "8%" }}
           transition={{ duration: 1.6, ease: EASE, delay: 0.5 * T }}
@@ -507,20 +501,22 @@ export default function AboutPageClient() {
           RIDE
         </motion.div>
 
-        <div className="relative z-10 mx-auto max-w-[1450px]">
+        <div className="relative z-10 mx-auto grid max-w-[1450px] items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+          {/* text column */}
           <motion.div style={{ y: reduce ? 0 : heroTextY }}>
             {/* TOP */}
             <motion.p
               initial={{ opacity: 0, y: reduce ? 0 : -60 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, ease: EASE, delay: 0.3 * T }}
-              className="mb-4 text-[10px] font-bold uppercase tracking-[0.28em] text-[#C58C00] sm:text-[11px]"
+              className="mb-5 inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.28em] text-[#C58C00] sm:text-[11px]"
             >
+              <span className="h-[2px] w-10 bg-[#F6BD12]" />
               ABOUT FLYING WHEEL
             </motion.p>
 
             {/* LEFT and RIGHT */}
-            <h1 className="max-w-[1100px] text-[clamp(48px,8.5vw,116px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
+            <h1 className="text-[clamp(46px,7vw,104px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
               <span className="block overflow-hidden pb-[0.06em]">
                 <motion.span
                   className="block"
@@ -551,41 +547,62 @@ export default function AboutPageClient() {
               </span>
             </h1>
 
-            <div className="relative mt-8 pt-6">
-              <motion.div
-                className="absolute left-0 right-0 top-0 h-px origin-left bg-black/15"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 1.4, ease: EASE, delay: 0.9 * T }}
-              />
-              <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
-                <motion.p
-                  initial={{ opacity: 0, x: reduce ? 0 : -80 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 1, ease: EASE, delay: 0.9 * T }}
-                  className="max-w-[650px] text-sm leading-8 text-[#777] sm:text-base"
-                >
-                  At Flying Wheel, we believe cycling is more than a ride—it is
-                  a lifestyle, a passion and a journey towards better health and
-                  freedom. We bring together bicycles, parts and accessories to
-                  help every rider explore, commute and enjoy the road with
-                  confidence.
-                </motion.p>
+            <motion.p
+              initial={{ opacity: 0, x: reduce ? 0 : -80 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 1, ease: EASE, delay: 0.9 * T }}
+              className="mt-8 max-w-[560px] text-sm leading-8 text-[#6b6b66] sm:text-base"
+            >
+              At Flying Wheel, we believe cycling is more than a ride—it is a
+              lifestyle, a passion and a journey towards better health and
+              freedom. We bring together bicycles, parts and accessories to help
+              every rider explore, commute and enjoy the road with confidence.
+            </motion.p>
 
-                {/* BOTTOM */}
-                <motion.div
-                  initial={{ opacity: 0, y: reduce ? 0 : 80 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, ease: EASE, delay: 1.1 * T }}
-                >
-                  <Link
-                    href="/shop"
-                    className="inline-flex h-[50px] w-fit shrink-0 items-center justify-center gap-5 rounded-full border border-[#D7A600] px-7 text-[10px] font-extrabold tracking-[0.13em] transition-all duration-300 hover:bg-[#F6BD12]"
-                  >
-                    EXPLORE BICYCLES <span className="text-base">↗</span>
-                  </Link>
-                </motion.div>
-              </div>
+            {/* BOTTOM */}
+            <motion.div
+              initial={{ opacity: 0, y: reduce ? 0 : 80 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, ease: EASE, delay: 1.1 * T }}
+              className="mt-9 flex flex-wrap items-center gap-6"
+            >
+              <Link
+                href="/shop"
+                className="inline-flex h-[50px] w-fit shrink-0 items-center justify-center gap-5 rounded-full border border-[#D7A600] px-7 text-[10px] font-extrabold tracking-[0.13em] transition-all duration-300 hover:bg-[#F6BD12]"
+              >
+                EXPLORE BICYCLES <span className="text-base">↗</span>
+              </Link>
+              <span className="text-[10px] font-bold tracking-[0.2em] text-[#777]">
+                MTB · ROAD · EVERYDAY
+              </span>
+            </motion.div>
+          </motion.div>
+
+          {/* image column — from the RIGHT */}
+          <motion.div
+            className="relative"
+            initial={{ x: reduce ? 0 : 400, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 1.6, ease: EASE, delay: 0.6 * T }}
+          >
+            <Wheel
+              className="pointer-events-none absolute -left-16 -top-16 z-0 h-40 w-40 text-[#D9D6CB] sm:h-52 sm:w-52"
+              duration={30}
+            />
+            <div className="relative z-10 h-[380px] overflow-hidden rounded-t-[220px] sm:h-[520px] lg:h-[620px]">
+              <Photo
+                src={images.hero}
+                alt="Cyclist riding along an outdoor road"
+                className="h-full w-full"
+                priority
+                from="bottom"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+            </div>
+            <div className="absolute -bottom-6 left-4 z-20 rounded-2xl bg-[#F6BD12] px-6 py-4 shadow-xl sm:-left-8">
+              <p className="text-[10px] font-extrabold tracking-[0.2em]">
+                FW / MADE FOR EVERY RIDE
+              </p>
             </div>
           </motion.div>
         </div>
@@ -593,7 +610,7 @@ export default function AboutPageClient() {
 
       {/* ============================ MARQUEE (GSAP velocity) ============================ */}
       <div
-        className="overflow-hidden border-y border-[#E8E6DF] bg-white py-5"
+        className="overflow-hidden bg-[#171717] py-5"
         aria-hidden="true"
       >
         <div data-marquee className="flex w-max gap-12 whitespace-nowrap">
@@ -601,11 +618,11 @@ export default function AboutPageClient() {
             marqueeWords.map((w) => (
               <span
                 key={`${r}-${w}`}
-                className="flex items-center gap-12 text-3xl font-extrabold leading-none tracking-[-0.06em] text-[#171717] sm:text-4xl"
+                className="flex items-center gap-12 text-3xl font-extrabold leading-none tracking-[-0.06em] text-white sm:text-4xl"
               >
                 {w}
                 <Wheel
-                  className="h-7 w-7 text-[#C58C00] sm:h-8 sm:w-8"
+                  className="h-7 w-7 text-[#F6BD12] sm:h-8 sm:w-8"
                   duration={6}
                 />
               </span>
@@ -614,58 +631,49 @@ export default function AboutPageClient() {
         </div>
       </div>
 
-      {/* ============================ 02 CINEMATIC IMAGE ============================ */}
-      <section className="px-5 pt-14 sm:px-10 sm:pt-20 lg:px-[7%]">
-        <div className="mx-auto max-w-[1450px]">
-          <div className="relative h-[300px] overflow-hidden bg-[#e9e8e2] sm:h-[460px] lg:h-[620px]">
-            <Photo
-              src={images.hero}
-              alt="Cyclist riding along an outdoor road"
-              className="h-full w-full"
-              priority
-              from="center"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
-            <div className="pointer-events-none absolute bottom-7 left-6 text-white sm:bottom-12 sm:left-12">
-              <Enter from="left" distance={80} delay={0.5}>
-                <p className="mb-3 text-[10px] font-bold tracking-[0.3em] text-[#F6BD12]">
-                  THE FLYING WHEEL SPIRIT
-                </p>
-              </Enter>
-              <Enter from="bottom" distance={80} delay={0.65}>
-                <h2 className="text-3xl font-extrabold uppercase tracking-[-0.055em] sm:text-6xl">
-                  RIDE YOUR FREEDOM.
-                </h2>
-              </Enter>
-            </div>
-            <div className="pointer-events-none absolute right-6 top-6 hidden sm:block">
-              <Enter from="right" distance={60} delay={0.8}>
-                <p className="text-[9px] font-bold tracking-[0.25em] text-white">
-                  FW / MADE FOR EVERY RIDE
-                </p>
-              </Enter>
-            </div>
-          </div>
+      {/* ============================ WHAT WE OFFER — stat strip ============================ */}
+      <section className="px-5 pt-14 sm:px-10 lg:px-[5%]">
+        <div className="mx-auto grid max-w-[1450px] grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[#DEDCD3] md:grid-cols-4">
+          {stats.map((s, i) => (
+            <Enter
+              key={s.k}
+              from={i % 2 === 0 ? "top" : "bottom"}
+              distance={50}
+              delay={i * 0.08}
+              className="bg-[#FAFAF8] p-6 sm:p-8"
+            >
+              <p className="text-xl font-extrabold tracking-[-0.04em] sm:text-2xl">
+                {s.k}
+              </p>
+              <p className="mt-1 text-xs text-[#777] sm:text-sm">{s.v}</p>
+            </Enter>
+          ))}
         </div>
       </section>
 
-      {/* ============================ 03 MISSION ============================ */}
-      <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-[7%]">
-        <div className="mx-auto grid max-w-[1450px] items-center gap-12 lg:grid-cols-2 lg:gap-20">
-          <div>
+      {/* ============================ MISSION — wide image + overlapping card ============================ */}
+      <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-[5%]">
+        <div className="relative mx-auto max-w-[1450px]">
+          <Photo
+            src={images.mission}
+            alt="Bicycle ready for an outdoor ride"
+            className="h-[380px] w-full rounded-2xl sm:h-[520px] lg:h-[640px] lg:w-[72%]"
+            from="left"
+          />
+          <div className="relative -mt-16 ml-auto w-[92%] rounded-2xl bg-white p-7 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.25)] sm:p-10 lg:absolute lg:right-0 lg:top-1/2 lg:mt-0 lg:w-[48%] lg:-translate-y-1/2 lg:p-14">
             <Enter from="top" distance={50}>
-              <SectionLabel>01 / OUR MISSION</SectionLabel>
+              <SectionLabel>OUR MISSION</SectionLabel>
             </Enter>
             <h2
               data-chars
-              className="text-[clamp(42px,6.5vw,82px)] font-extrabold uppercase leading-[0.94] tracking-[-0.075em]"
+              className="text-[clamp(36px,4.8vw,66px)] font-extrabold uppercase leading-[0.94] tracking-[-0.075em]"
             >
               <Chars text="MAKING EVERY" />
               <br />
               <Chars text="RIDE MATTER." />
             </h2>
-            <Enter from="left" delay={0.1}>
-              <p className="mt-7 max-w-[570px] text-sm leading-8 text-[#777] sm:text-base">
+            <Enter from="right" delay={0.1}>
+              <p className="mt-6 text-sm leading-8 text-[#777] sm:text-base">
                 Our mission is to inspire more people to embrace cycling as a
                 way of life. We are dedicated to offering reliable bicycles,
                 quality parts and modern accessories that support comfort,
@@ -675,7 +683,7 @@ export default function AboutPageClient() {
               </p>
             </Enter>
             <Enter from="bottom" distance={50} delay={0.2}>
-              <div className="mt-9 flex items-center gap-4">
+              <div className="mt-8 flex items-center gap-4">
                 <span className="h-[2px] w-12 bg-[#F6BD12]" />
                 <span className="text-[10px] font-extrabold tracking-[0.2em]">
                   RIDE WITH PURPOSE
@@ -683,38 +691,26 @@ export default function AboutPageClient() {
               </div>
             </Enter>
           </div>
-          <Photo
-            src={images.mission}
-            alt="Bicycle ready for an outdoor ride"
-            className="h-[360px] w-full sm:h-[500px] lg:h-[590px]"
-            from="right"
-          />
         </div>
       </section>
 
-      {/* ============================ 04 STORY ============================ */}
-      <section className="bg-white px-5 py-20 sm:px-10 sm:py-28 lg:px-[7%]">
-        <div className="mx-auto grid max-w-[1450px] items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-          <Photo
-            src={images.story}
-            alt="Cyclists enjoying a ride together"
-            className="h-[350px] w-full sm:h-[500px] lg:h-[590px]"
-            from="left"
-          />
-          <div>
+      {/* ============================ STORY — sticky title + staggered photos ============================ */}
+      <section className="bg-white px-5 py-20 sm:px-10 sm:py-28 lg:px-[5%]">
+        <div className="mx-auto grid max-w-[1450px] gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-28 lg:self-start">
             <Enter from="top" distance={50}>
-              <SectionLabel>02 / OUR STORY</SectionLabel>
+              <SectionLabel>OUR STORY</SectionLabel>
             </Enter>
             <h2
               data-chars
-              className="text-[clamp(48px,7vw,92px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
+              className="text-[clamp(48px,6.5vw,92px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
             >
               <Chars text="BUILT ON" />
               <br />
               <Chars text="TWO WHEELS." />
             </h2>
-            <Enter from="right" delay={0.1}>
-              <p className="mt-7 text-sm leading-8 text-[#777] sm:text-base">
+            <Enter from="left" delay={0.1}>
+              <p className="mt-7 max-w-[480px] text-sm leading-8 text-[#777] sm:text-base">
                 Flying Wheel began with a simple idea: make cycling accessible,
                 exciting and rewarding for everyone. What started with a passion
                 for bicycles continues to grow through a commitment to riders,
@@ -722,67 +718,98 @@ export default function AboutPageClient() {
               </p>
             </Enter>
             <Enter from="bottom" distance={60} delay={0.2}>
-              <p className="mt-5 text-sm leading-8 text-[#777] sm:text-base">
+              <p className="mt-5 max-w-[480px] text-sm leading-8 text-[#777] sm:text-base">
                 From everyday commuters to people looking for their next
                 adventure, we want every rider to feel welcome, supported and
                 inspired to keep moving forward.
               </p>
             </Enter>
           </div>
+
+          <div className="grid grid-cols-2 gap-4 sm:gap-6">
+            <Photo
+              src={images.storyA}
+              alt="Cyclists enjoying a ride together"
+              className="col-span-2 h-[260px] rounded-2xl sm:h-[400px]"
+              from="right"
+            />
+            <Photo
+              src={images.storyB}
+              alt="Rider adjusting a bicycle"
+              className="mt-10 h-[240px] rounded-2xl sm:h-[340px]"
+              from="bottom"
+            />
+            <Photo
+              src={images.community}
+              alt="Group of cyclists outdoors"
+              className="h-[240px] rounded-2xl sm:h-[340px]"
+              from="top"
+            />
+          </div>
         </div>
       </section>
 
-      {/* ============================ 05 WHY CHOOSE (GSAP cards) ============================ */}
-      <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-[7%]">
+      {/* ============================ VALUES — photo bento (GSAP cards) ============================ */}
+      <section className="px-5 py-20 sm:px-10 sm:py-28 lg:px-[5%]">
         <div className="mx-auto max-w-[1450px]">
-          <Enter from="left">
-            <SectionLabel>03 / WHY CHOOSE FLYING WHEEL</SectionLabel>
-          </Enter>
-          <div className="mb-12 flex flex-col justify-between gap-6 border-b border-black/15 pb-8 md:flex-row md:items-end">
+          <div className="mb-12 text-center">
+            <Enter from="left">
+              <SectionLabel center>WHY CHOOSE FLYING WHEEL</SectionLabel>
+            </Enter>
             <h2
               data-chars
-              className="max-w-[850px] text-[clamp(42px,7vw,88px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
+              className="mx-auto max-w-[950px] text-[clamp(40px,7vw,88px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]"
             >
               <Chars text="YOUR RIDE." />
-              <br />
               <Chars text="OUR COMMITMENT." />
             </h2>
             <Enter from="right">
-              <p className="max-w-[330px] pb-2 text-sm leading-7 text-[#777]">
+              <p className="mx-auto mt-6 max-w-[430px] text-sm leading-7 text-[#777]">
                 The right support makes every journey better. Here is what we
                 believe every rider deserves.
               </p>
             </Enter>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-12">
             {values.map((item) => (
               <div
                 key={item.number}
                 data-x={item.x}
                 data-y={item.y}
-                className="benefit"
+                className={`benefit ${item.span}`}
               >
-                <div className="group relative h-full overflow-hidden border border-[#E8E6DF] bg-white p-8 transition-all duration-500 hover:-translate-y-2 hover:border-[#D7A600] sm:p-10">
+                <div className="group relative flex h-full min-h-[380px] flex-col justify-end overflow-hidden rounded-2xl bg-[#171717] p-8 text-white transition-transform duration-500 hover:-translate-y-2 sm:min-h-[440px] sm:p-10">
+                  <Image
+                    src={item.image}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 100vw, 60vw"
+                    className="object-cover opacity-70 transition-transform duration-[1400ms] ease-out group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
                   <Wheel
                     duration={12}
-                    className="absolute -right-12 -top-12 h-40 w-40 text-[#E8E6DF] transition-colors duration-500 group-hover:text-[#F6BD12]"
+                    className="absolute -right-12 -top-12 h-40 w-40 text-white/25 transition-colors duration-500 group-hover:text-[#F6BD12]"
                   />
-                  <div className="relative mb-16 flex items-center gap-4">
-                    <span className="text-[10px] font-bold tracking-widest text-[#C58C00]">
+                  <div className="absolute left-8 top-8 flex items-center gap-4 sm:left-10 sm:top-10">
+                    <span className="text-[10px] font-bold tracking-widest text-[#F6BD12]">
                       {item.number}
                     </span>
-                    <span className="text-3xl font-light text-[#C58C00] transition-transform duration-300 group-hover:-translate-y-1">
+                    <span className="text-3xl font-light text-[#F6BD12] transition-transform duration-300 group-hover:-translate-y-1">
                       {item.icon}
                     </span>
                   </div>
-                  <h3 className="text-lg font-extrabold uppercase tracking-[-0.04em] sm:text-xl">
-                    {item.title}
-                  </h3>
-                  <div className="my-4 h-[2px] w-9 bg-[#F6BD12] transition-all duration-500 group-hover:w-16" />
-                  <p className="max-w-[420px] text-[13px] leading-7 text-[#777] sm:text-sm">
-                    {item.description}
-                  </p>
+                  <div className="relative">
+                    <h3 className="text-xl font-extrabold uppercase tracking-[-0.04em] sm:text-2xl">
+                      {item.title}
+                    </h3>
+                    <div className="my-4 h-[2px] w-9 bg-[#F6BD12] transition-all duration-500 group-hover:w-16" />
+                    <p className="max-w-[440px] text-[13px] leading-7 text-white/80 sm:text-sm">
+                      {item.description}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
@@ -790,57 +817,56 @@ export default function AboutPageClient() {
         </div>
       </section>
 
-      {/* ============================ 06 LOOKING AHEAD (GSAP converge) ============================ */}
+      {/* ============================ LOOKING AHEAD — centered, lines converge (GSAP) ============================ */}
       <section
         data-cta
-        className="overflow-hidden bg-white px-5 py-20 sm:px-10 sm:py-28 lg:px-[7%]"
+        className="overflow-hidden bg-white px-5 py-20 sm:px-10 sm:py-28 lg:px-[5%]"
       >
-        <div className="mx-auto grid max-w-[1450px] items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div>
-            <Enter from="top" distance={50}>
-              <SectionLabel>04 / LOOKING AHEAD</SectionLabel>
-            </Enter>
-            <h2 className="text-[clamp(48px,7vw,90px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em]">
-              <div data-cta-a>THE ROAD</div>
-              <div data-cta-b>AHEAD IS</div>
-              <div data-cta-a>
-                YOURS<span className="text-[#F6BD12]">.</span>
-              </div>
-            </h2>
-            <Enter from="left" delay={0.1}>
-              <p className="mt-7 max-w-[520px] text-sm leading-8 text-[#777] sm:text-base">
-                At Flying Wheel, we keep looking towards the future of cycling.
-                From eco-conscious options to performance-focused bicycles, we
-                aim to support riders with products and experiences that move
-                cycling forward. Wherever your journey takes you, we are here to
-                help you enjoy the ride.
-              </p>
-            </Enter>
-            <Enter from="bottom" distance={60} delay={0.2}>
-              <Link
-                href="/shop"
-                className="group mt-8 inline-flex h-[50px] items-center gap-5 rounded-full bg-[#F6BD12] px-7 text-[10px] font-extrabold tracking-[0.14em] text-black transition-all duration-300 hover:bg-black hover:text-white"
-              >
-                FIND YOUR NEXT RIDE
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-all duration-500 group-hover:rotate-[-45deg]">
-                  <ArrowIcon className="h-4 w-4" />
-                </span>
-              </Link>
-            </Enter>
-          </div>
+        <div className="mx-auto max-w-[1450px] text-center">
+          <Enter from="top" distance={50}>
+            <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.28em] text-[#C58C00] sm:text-[11px]">
+              LOOKING AHEAD
+            </p>
+          </Enter>
+          <h2 className="text-[clamp(48px,9vw,140px)] font-extrabold uppercase leading-[0.9] tracking-[-0.075em]">
+            <div data-cta-a>THE ROAD</div>
+            <div data-cta-b>AHEAD IS</div>
+            <div data-cta-a>
+              YOURS<span className="text-[#F6BD12]">.</span>
+            </div>
+          </h2>
+          <Enter from="bottom" distance={60} delay={0.1}>
+            <p className="mx-auto mt-8 max-w-[620px] text-sm leading-8 text-[#777] sm:text-base">
+              At Flying Wheel, we keep looking towards the future of cycling.
+              From eco-conscious options to performance-focused bicycles, we aim
+              to support riders with products and experiences that move cycling
+              forward. Wherever your journey takes you, we are here to help you
+              enjoy the ride.
+            </p>
+            <Link
+              href="/shop"
+              className="group mt-8 inline-flex h-[50px] items-center gap-5 rounded-full bg-[#F6BD12] px-7 text-[10px] font-extrabold tracking-[0.14em] text-black transition-all duration-300 hover:bg-black hover:text-white"
+            >
+              FIND YOUR NEXT RIDE
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/10 transition-all duration-500 group-hover:rotate-[-45deg]">
+                <ArrowIcon className="h-4 w-4" />
+              </span>
+            </Link>
+          </Enter>
+
           <Photo
             src={images.adventure}
             alt="Mountain bicycle ready for an adventure"
-            className="h-[350px] w-full sm:h-[500px] lg:h-[600px]"
-            from="bottom"
+            className="mt-14 h-[260px] w-full rounded-2xl sm:h-[420px] lg:h-[520px]"
+            from="center"
           />
         </div>
       </section>
 
-      {/* ============================ 07 JOIN THE RIDE (GSAP pinned scene) ============================ */}
+      {/* ============================ JOIN THE RIDE — centered pinned scene (GSAP) ============================ */}
       <section
         data-editorial
-        className="relative flex h-screen min-h-[620px] items-center overflow-hidden bg-[#171717]"
+        className="relative flex h-screen min-h-[620px] items-center justify-center overflow-hidden bg-[#171717]"
       >
         <div data-ed-img className="absolute inset-0">
           <Image
@@ -852,21 +878,21 @@ export default function AboutPageClient() {
             className="object-cover"
           />
         </div>
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-black/65" />
 
         <div
           data-ed-wheel
-          className="pointer-events-none absolute -left-24 bottom-[-120px] text-white/20"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/15"
         >
           <svg
             viewBox="0 0 200 200"
-            className="h-[420px] w-[420px]"
+            className="h-[560px] w-[560px] max-w-[110vw] sm:h-[760px] sm:w-[760px]"
             fill="none"
             stroke="currentColor"
             aria-hidden="true"
           >
-            <circle cx="100" cy="100" r="95" strokeWidth="6" />
-            <circle cx="100" cy="100" r="9" strokeWidth="4" />
+            <circle cx="100" cy="100" r="95" strokeWidth="4" />
+            <circle cx="100" cy="100" r="9" strokeWidth="3" />
             {Array.from({ length: 24 }).map((_, i) => (
               <line
                 key={i}
@@ -874,15 +900,17 @@ export default function AboutPageClient() {
                 y1="109"
                 x2="100"
                 y2="16"
-                strokeWidth="0.9"
+                strokeWidth="0.7"
                 transform={`rotate(${i * 15} 100 100)`}
               />
             ))}
           </svg>
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-5 sm:px-10 lg:px-[7%]">
-          <SectionLabel light>JOIN THE FLYING WHEEL COMMUNITY</SectionLabel>
+        <div className="relative z-10 mx-auto w-full max-w-[1450px] px-5 text-center sm:px-10 lg:px-[5%]">
+          <SectionLabel light center>
+            JOIN THE FLYING WHEEL COMMUNITY
+          </SectionLabel>
           <h2 className="text-[clamp(38px,8vw,120px)] font-extrabold uppercase leading-[0.92] tracking-[-0.075em] text-white">
             <span className="ed-word inline-block">MTB.</span>{" "}
             <span className="ed-word inline-block">ROAD.</span>{" "}
@@ -894,7 +922,7 @@ export default function AboutPageClient() {
             </span>
           </h2>
           <div data-ed-copy>
-            <p className="mt-8 max-w-[520px] text-sm leading-7 text-white/75 sm:text-base sm:leading-8">
+            <p className="mx-auto mt-8 max-w-[520px] text-sm leading-7 text-white/75 sm:text-base sm:leading-8">
               Be part of our growing cycling family. Discover the thrill, style
               and freedom of every journey on two wheels.
             </p>

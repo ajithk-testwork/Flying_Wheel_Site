@@ -4,6 +4,7 @@ import AboutSection from "@/components/home/Aboutsection";
 import Collections from "@/components/home/Collections";
 import HeroMarqueeSlider from "@/components/home/Heromarqueeslider";
 import HomeRideShowcase from "@/components/home/HomeRideShowcase";
+import BrandSlider from "@/components/home/BrandSlider";
 
 export default function Home() {
   return (
@@ -12,8 +13,10 @@ export default function Home() {
       <BicycleScrollExperience />
       <AboutSection />
       <HomeRideShowcase />
+
       <HeroMarqueeSlider />
-       <Collections />
+      <Collections />
+      <BrandSlider />
     </main>
   );
 }
