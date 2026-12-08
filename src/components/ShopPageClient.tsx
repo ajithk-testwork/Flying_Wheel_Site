@@ -45,7 +45,7 @@ const bicycleCategories = [
       "Take on challenging trails, rough terrain and unforgettable adventures.",
     tagline: "BUILT FOR THE WILD",
     image:
-      "https://images.unsplash.com/photo-1544191696-15693072e0b8?auto=format&fit=crop&w=1100&q=85",
+      "https://c02.purpledshub.com/uploads/sites/39/2024/11/Whyte-T-140-S-trail-MTB-action-6.jpg?w=1200",
     count: "TRAIL / OFF-ROAD",
   },
   {
@@ -56,20 +56,20 @@ const bicycleCategories = [
       "Experience speed, smooth performance and the freedom of open roads.",
     tagline: "MADE FOR SPEED",
     image:
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1100&q=85",
+      "https://images.unsplash.com/photo-1718642890210-9622f2af52cf?auto=format&fit=crop&w=1600&q=85",
     count: "SPEED / PERFORMANCE",
   },
-  {
-    id: "hybrid",
-    number: "03",
-    name: "HYBRID BIKES",
-    description:
-      "The perfect balance of comfort and performance for everyday riding.",
-    tagline: "BEST OF BOTH WORLDS",
-    image:
-      "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=1100&q=85",
-    count: "COMFORT / VERSATILITY",
-  },
+ {
+  id: "hybrid",
+  number: "03",
+  name: "HYBRID BIKES",
+  description:
+    "The perfect balance of comfort and performance for everyday riding.",
+  tagline: "BEST OF BOTH WORLDS",
+  image:
+    "https://images.unsplash.com/photo-1466200822534-36ddce4a978e?auto=format&fit=crop&w=1600&q=85",
+  count: "COMFORT / VERSATILITY",
+},
   {
     id: "city",
     number: "04",
@@ -78,7 +78,7 @@ const bicycleCategories = [
       "Move through your everyday world with effortless style and comfort.",
     tagline: "OWN THE STREETS",
     image:
-      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1100&q=85",
+      "https://cdn.prod.website-files.com/64645cf394c30a87fd8267bf/6835c2c863b6af8420c6dd26_Jobrad_TM_GettyImages_1744232550.jpg",
     count: "URBAN / COMMUTING",
   },
   {
@@ -88,7 +88,7 @@ const bicycleCategories = [
     description: "Discover a new level of freedom with power-assisted cycling.",
     tagline: "POWER YOUR RIDE",
     image:
-      "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1100&q=85",
+      "https://transportation.ucla.edu/sites/default/files/styles/sf_landscape_16x9/public/media/images/GettyImages-1182862987.jpg?h=119335f7&itok=IQytSxQk",
     count: "E-POWER / ADVENTURE",
   },
   {
@@ -99,7 +99,7 @@ const bicycleCategories = [
       "Make their first cycling memories exciting, confident and fun.",
     tagline: "LITTLE RIDERS. BIG DREAMS.",
     image:
-      "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1100&q=85",
+      "https://cdn.shopify.com/s/files/1/0281/4545/1148/products/Freestyle-US-B-18-4_1800x1800.jpg?v=1593325232",
     count: "BEGINNERS / FAMILY",
   },
 ];
@@ -716,7 +716,7 @@ export default function ShopPageClient() {
                   }}
                 >
                   <Image
-                    src="https://images.unsplash.com/photo-1544191696-15693072e0b8?auto=format&fit=crop&w=1800&q=90"
+                    src="https://www.mountain-forecast.com/mtb_images_mountain_forecast_bike_parks/Grossglockner-Resort.jpg"
                     alt="Cyclist exploring an outdoor mountain trail"
                     fill
                     priority
@@ -948,7 +948,7 @@ export default function ShopPageClient() {
       >
         <div data-ed-img className="absolute inset-0">
           <Image
-            src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=2200&q=85"
+            src="https://images.squarespace-cdn.com/content/v1/614e19ee8ef23f1f6c21cf2c/2274107c-4a3a-4c7c-b061-32f9feb3b27b/AdobeStock_277106537.jpeg"
             alt="Cycling adventure and mountain riding"
             fill
             unoptimized

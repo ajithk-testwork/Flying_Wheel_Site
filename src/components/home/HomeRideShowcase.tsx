@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUp, ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 type Category = {
   id: string;
@@ -97,11 +101,76 @@ function Reveal({
 }
 
 export default function HomeRideShowcase() {
+  const featuredRef = useRef<HTMLElement>(null);
   const [activeCategory, setActiveCategory] = useState("bikes");
   const reduce = useReducedMotion();
   const selected =
     categories.find((category) => category.id === activeCategory) ??
     categories[0];
+
+  // Featured collection uses the same premium reveal language as the hero.
+  useEffect(() => {
+    const section = featuredRef.current;
+    if (!section) return;
+
+    const mm = gsap.matchMedia();
+
+    const ctx = gsap.context(() => {
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          defaults: { ease: "expo.out" },
+          scrollTrigger: {
+            trigger: section,
+            start: "top 78%",
+            once: true,
+          },
+        });
+
+        tl.from(".collection-image", {
+          clipPath: "inset(42% 42% 42% 42%)",
+          scale: 1.08,
+          duration: 1.35,
+          ease: "power3.out",
+        })
+          .from(
+            ".collection-eyebrow",
+            { autoAlpha: 0, y: 20, duration: 0.7 },
+            0.25,
+          )
+          .from(
+            ".collection-heading",
+            { autoAlpha: 0, y: 34, duration: 0.9 },
+            0.35,
+          )
+          .from(
+            ".collection-description",
+            { autoAlpha: 0, y: 24, duration: 0.8 },
+            0.48,
+          )
+          .from(
+            ".collection-category",
+            {
+              autoAlpha: 0,
+              y: 22,
+              stagger: 0.09,
+              duration: 0.65,
+            },
+            0.62,
+          )
+          .from(
+            ".collection-cta",
+            { autoAlpha: 0, y: 20, duration: 0.7 },
+            0.95,
+          );
+
+      });
+    }, section);
+
+    return () => {
+      mm.revert();
+      ctx.revert();
+    };
+  }, []);
 
   return (
     <main className="overflow-hidden bg-white text-[#111]">
@@ -269,9 +338,9 @@ export default function HomeRideShowcase() {
       </section>
 
       {/* FEATURED COLLECTION */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 items-stretch border-b border-black/10">
+      <section ref={featuredRef} className="grid grid-cols-1 lg:grid-cols-2 items-stretch border-b border-black/10">
         {/* LEFT - IMAGE */}
-        <div className="relative w-full min-h-[380px] sm:min-h-[500px] lg:min-h-[620px] overflow-hidden bg-white">
+        <div className="collection-image relative w-full min-h-[380px] sm:min-h-[500px] lg:min-h-[620px] overflow-hidden bg-white">
           <AnimatePresence mode="wait">
             <motion.div
               key={selected.id}
@@ -307,7 +376,7 @@ export default function HomeRideShowcase() {
         {/* RIGHT - CONTENT */}
         <div className="flex w-full min-h-[500px] lg:min-h-[620px] flex-col justify-between bg-white px-6 py-12 sm:px-10 sm:py-14 lg:px-[10%] lg:py-16">
           <div>
-            <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#A17A00]">
+            <p className="collection-eyebrow mb-5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#A17A00]">
               {selected.eyebrow}
             </p>
 
@@ -319,11 +388,11 @@ export default function HomeRideShowcase() {
                 exit={{ opacity: 0, y: -12 }}
                 transition={{ duration: 0.35 }}
               >
-                <h2 className="max-w-[600px] text-[clamp(34px,4.2vw,62px)] font-black uppercase leading-[1.02] tracking-[-0.055em] text-[#111]">
+                <h2 className="collection-heading max-w-[600px] text-[clamp(34px,4.2vw,62px)] font-black uppercase leading-[1.02] tracking-[-0.055em] text-[#111]">
                   {selected.title}
                 </h2>
 
-                <p className="mt-6 max-w-[450px] text-sm leading-7 text-[#777]">
+                <p className="collection-description mt-6 max-w-[450px] text-sm leading-7 text-[#777]">
                   {selected.description}
                 </p>
               </motion.div>
@@ -347,7 +416,7 @@ export default function HomeRideShowcase() {
                     onClick={() => setActiveCategory(category.id)}
                     aria-pressed={isActive}
                     aria-label={`Show ${category.label} category`}
-                    className="group flex min-w-0 flex-col items-center gap-3"
+                    className="collection-category group flex min-w-0 flex-col items-center gap-3"
                   >
                     <span
                       className={`relative block aspect-square w-full overflow-hidden rounded-xl border-2 bg-white transition-all duration-300 ${
@@ -381,7 +450,7 @@ export default function HomeRideShowcase() {
             {/* EXPLORE BUTTON */}
             <Link
               href={selected.href}
-              className="group mt-8 inline-flex h-[50px] items-center gap-6 rounded-full bg-[#F6BD12] px-8 text-[10px] font-extrabold tracking-[0.14em] text-black transition-all duration-300 hover:bg-black hover:text-white"
+              className="collection-cta group mt-8 inline-flex h-[50px] items-center gap-6 rounded-full bg-[#F6BD12] px-8 text-[10px] font-extrabold tracking-[0.14em] text-black transition-all duration-300 hover:bg-black hover:text-white"
             >
               EXPLORE {selected.label}
               <ArrowUpRight

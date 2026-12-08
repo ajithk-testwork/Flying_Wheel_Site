@@ -3,9 +3,11 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 
 interface BicycleCanvasProps {
-  frames: HTMLImageElement[];
+  frames: (HTMLImageElement | undefined)[];
   targetProgressRef: MutableRefObject<number>;
 }
+
+const SMOOTHING_TIME_MS = 55;
 
 export default function BicycleCanvas({
   frames,
@@ -15,151 +17,128 @@ export default function BicycleCanvas({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-
     if (!canvas || frames.length === 0) return;
 
     const ctx = canvas.getContext("2d", {
       alpha: false,
+      desynchronized: true,
     });
-
     if (!ctx) return;
-
-    let rafId = 0;
-    let disposed = false;
-
-    let currentProgress = targetProgressRef.current;
 
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let rafId = 0;
+    let disposed = false;
+    let displayedProgress = targetProgressRef.current;
+    let lastDrawnIndex = -1;
+    let lastTime = 0;
 
-    // RESIZE CANVAS
-    const resizeCanvas = () => {
+    const resize = () => {
       const rect = canvas.getBoundingClientRect();
-
       if (!rect.width || !rect.height) return;
 
       width = rect.width;
       height = rect.height;
-
       dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      lastDrawnIndex = -1;
     };
 
-    // FULL WIDTH IMAGE DRAWING
     const drawFrame = (image: HTMLImageElement) => {
-      if (!image.complete || !image.naturalWidth) return;
+      if (!image.naturalWidth || !image.naturalHeight) return;
 
-      const imageRatio = image.naturalWidth / image.naturalHeight;
-      const canvasRatio = width / height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      let drawWidth: number;
-      let drawHeight: number;
-
-      // COVER: Fill the complete viewport.
       const scale = Math.max(
         width / image.naturalWidth,
         height / image.naturalHeight,
       );
 
-      drawWidth = image.naturalWidth * scale;
-      drawHeight = image.naturalHeight * scale;
-
-      // Center image horizontally and vertically.
+      const drawWidth = image.naturalWidth * scale;
+      const drawHeight = image.naturalHeight * scale;
       const x = (width - drawWidth) / 2;
       const y = (height - drawHeight) / 2;
 
-      // Clip outside canvas boundaries.
-      ctx.save();
-
-      ctx.beginPath();
-      ctx.rect(0, 0, width, height);
-      ctx.clip();
-
       ctx.drawImage(image, x, y, drawWidth, drawHeight);
-
-      ctx.restore();
     };
 
-    // ANIMATION RENDER
-    const render = () => {
+    // If the exact requested frame is still downloading, draw the closest
+    // available frame instead of freezing on a blank canvas.
+    const findAvailableFrame = (wantedIndex: number) => {
+      if (frames[wantedIndex]?.naturalWidth) {
+        return { image: frames[wantedIndex]!, index: wantedIndex };
+      }
+
+      for (let distance = 1; distance < frames.length; distance += 1) {
+        const before = wantedIndex - distance;
+        const after = wantedIndex + distance;
+
+        if (before >= 0 && frames[before]?.naturalWidth) {
+          return { image: frames[before]!, index: before };
+        }
+
+        if (after < frames.length && frames[after]?.naturalWidth) {
+          return { image: frames[after]!, index: after };
+        }
+      }
+
+      return null;
+    };
+
+    const tick = (time: number) => {
       if (disposed) return;
+      rafId = window.requestAnimationFrame(tick);
+      if (!width || !height) return;
+
+      const delta = lastTime === 0 ? 16.67 : Math.min(time - lastTime, 50);
+      lastTime = time;
 
       const target = Math.max(0, Math.min(1, targetProgressRef.current));
+      const easing = 1 - Math.exp(-delta / SMOOTHING_TIME_MS);
 
-      // Smooth scroll interpolation.
-      currentProgress += (target - currentProgress) * 0.18;
+      displayedProgress += (target - displayedProgress) * easing;
 
-      if (Math.abs(target - currentProgress) < 0.0005) {
-        currentProgress = target;
+      if (Math.abs(target - displayedProgress) < 0.00001) {
+        displayedProgress = target;
       }
 
-      const frameIndex = Math.min(
+      const wantedIndex = Math.min(
         frames.length - 1,
-        Math.round(currentProgress * (frames.length - 1)),
+        Math.max(0, Math.round(displayedProgress * (frames.length - 1))),
       );
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const available = findAvailableFrame(wantedIndex);
+      if (!available || available.index === lastDrawnIndex) return;
 
-      // Full background.
-      ctx.fillStyle = "#050505";
-      ctx.fillRect(0, 0, width, height);
-
-      // Draw current frame.
-      drawFrame(frames[frameIndex]);
-
-      if (Math.abs(target - currentProgress) >= 0.0005) {
-        rafId = requestAnimationFrame(render);
-      } else {
-        rafId = 0;
-      }
+      drawFrame(available.image);
+      lastDrawnIndex = available.index;
     };
 
-    const startRender = () => {
-      if (rafId) cancelAnimationFrame(rafId);
+    resize();
 
-      rafId = requestAnimationFrame(render);
-    };
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
 
-    const handleResize = () => {
-      resizeCanvas();
-      startRender();
-    };
-
-    // INITIALIZE
-    resizeCanvas();
-    render();
-
-    const observer = new ResizeObserver(handleResize);
-
-    observer.observe(canvas);
-
-    window.addEventListener("bicycle:progress", startRender);
-    window.addEventListener("resize", handleResize);
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       disposed = true;
-
-      observer.disconnect();
-
-      window.removeEventListener("bicycle:progress", startRender);
-      window.removeEventListener("resize", handleResize);
-
-      if (rafId) cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      window.cancelAnimationFrame(rafId);
     };
   }, [frames, targetProgressRef]);
 
   return (
     <canvas
       ref={canvasRef}
-      aria-label="Flying Wheel 360 degree bicycle animation"
-      style={{
-        display: "block",
-        width: "100%",
-        height: "100%",
-      }}
+      aria-label="Flying Wheels showroom walkthrough"
+      className="block h-full w-full"
     />
   );
 }

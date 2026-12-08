@@ -29,17 +29,19 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 /* ------------------------------------------------------------------ */
 
 const images = {
-  hero: "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=1600&q=90",
+  hero: "https://images.unsplash.com/photo-1795538406068-54c7c6b26eb1?auto=format&fit=crop&w=2000&q=90",
   mission:
-    "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1800&q=85",
+    "https://images.unsplash.com/photo-1738157416025-f6d604b22d6a?auto=format&fit=crop&w=1800&q=90",
   storyA:
-    "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&q=85",
+    "https://images.unsplash.com/photo-1765530541415-841152f7ddcb?auto=format&fit=crop&w=1600&q=85",
   storyB:
-    "https://images.unsplash.com/photo-1673870861528-ec5a1c6957fd?auto=format&fit=crop&w=1200&q=85",
+    "https://images.unsplash.com/photo-1676531443468-0e2b5a57e48f?auto=format&fit=crop&w=1400&q=85",
   adventure:
-    "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=2000&q=85",
+    "https://images.unsplash.com/photo-1594649537448-8133756764c0?auto=format&fit=crop&w=2000&q=85",
   community:
-    "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=2200&q=90",
+    "https://images.unsplash.com/photo-1673889710609-ea1da416a713?auto=format&fit=crop&w=1800&q=85",
+  joinCommunity:
+    "https://images.unsplash.com/photo-1672768612578-77550daf8d93?auto=format&fit=crop&w=2200&q=90",
 };
 
 const values = [
@@ -49,8 +51,7 @@ const values = [
     description:
       "We focus on dependable bicycles, carefully selected parts and useful accessories that make every ride more enjoyable.",
     icon: "✳",
-    image:
-      "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1000&q=85",
+    image: "https://images.unsplash.com/photo-1789465405488-d71f20f6fbdc?auto=format&fit=crop&w=1400&q=85",
     span: "md:col-span-7",
     x: -160,
     y: 0,
@@ -61,8 +62,7 @@ const values = [
     description:
       "We believe every rider has a story. Our goal is to help beginners and experienced cyclists feel confident on every journey.",
     icon: "↗",
-    image:
-      "https://images.unsplash.com/photo-1541625602330-2277e4c46182?auto=format&fit=crop&w=1000&q=85",
+    image: "https://images.unsplash.com/photo-1660723236101-453cabc7bd1d?auto=format&fit=crop&w=1400&q=85",
     span: "md:col-span-5",
     x: 160,
     y: 0,
@@ -73,8 +73,7 @@ const values = [
     description:
       "From choosing your first bicycle to finding the right upgrade, we want to make your cycling decisions easier.",
     icon: "◎",
-    image:
-      "https://images.unsplash.com/photo-1673870861528-ec5a1c6957fd?auto=format&fit=crop&w=1000&q=85",
+    image: "https://images.unsplash.com/photo-1762168653821-2f2b9e34dd51?auto=format&fit=crop&w=1400&q=85",
     span: "md:col-span-5",
     x: -160,
     y: 100,
@@ -85,8 +84,7 @@ const values = [
     description:
       "More than a place to shop, Flying Wheel is here to encourage connection, discovery and a shared love of cycling.",
     icon: "⌁",
-    image:
-      "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=1000&q=85",
+    image: "https://images.unsplash.com/photo-1772171962022-648f2193b2a0?auto=format&fit=crop&w=1400&q=85",
     span: "md:col-span-7",
     x: 160,
     y: 100,
@@ -870,8 +868,8 @@ export default function AboutPageClient() {
       >
         <div data-ed-img className="absolute inset-0">
           <Image
-            src={images.community}
-            alt="Cycling community riding outdoors"
+            src={images.joinCommunity}
+            alt="Cyclists riding together on an open road"
             fill
             unoptimized
             sizes="100vw"

@@ -2,99 +2,83 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import LoadingScreen from "../ui/LoadingScreen";
-import BicycleCanvas from "./BicycleCanvas";
-import { preloadBicycleFrames } from "./preloadSequence";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import LoadingScreen from "../ui/LoadingScreen";
+import BicycleCanvas from "./BicycleCanvas";
+import { preloadBicycleFrames } from "./preloadSequence";
+
 gsap.registerPlugin(ScrollTrigger);
 
-/*
-  BRAND PALETTE (matches the logo, navbar and hero)
-  Golden Yellow  #F6BD12
-  White          #FFFFFF
-  Charcoal       #171717
-  Warm White     #F7F6F1
-*/
+const TOTAL_FRAMES = 299;
 
-const TOTAL_FRAMES = 100;
+// More scroll distance gives each showroom frame more room to animate.
+const SCROLL_LENGTH_SVH = 850;
+
+/**
+ * Scene boundaries based on the supplied 299-frame sequence:
+ * frames   1– 38: storefront
+ * frames  39–108: showroom floor
+ * frames 109–200: The Cyclists' Den / reception
+ * frames 201–299: kids' bikes wall
+ */
+const CHAPTER_PROGRESS = [0, 0.13, 0.36, 0.67];
 
 const chapters = [
   {
-    number: "01",
-    short: "HERO",
-    label: "FLYING WHEEL / MOUNTAIN BIKES",
-    headline: "RIDE BEYOND LIMITS.",
+    short: "Storefront",
+    label: "Welcome to Flying Wheels",
+    headline: "Ride beyond limits.",
     description:
-      "Welcome to Flying Wheel. Take a closer look at a mountain bike built for real trails, and see what makes every ride feel confident.",
-    align: "center",
+      "Premium yet affordable cycles, all kinds of cycles and e-bikes, under one roof.",
   },
   {
-    number: "02",
-    short: "FRAME",
-    label: "01 / THE FRAME",
-    headline: "ENGINEERED TO PERFORM.",
+    short: "Showroom",
+    label: "Step inside",
+    headline: "More than just a cycle shop.",
     description:
-      "The frame is the backbone of every bike. Its shape and stiffness decide how strong, light and responsive your ride feels on climbs and descents.",
-    align: "left",
+      "Walk the floor, see every bike up close and find the one that feels right.",
   },
   {
-    number: "03",
-    short: "SUSPENSION",
-    label: "02 / SUSPENSION",
-    headline: "OWN EVERY TERRAIN.",
+    short: "The Cyclists' Den",
+    label: "The cycle experts",
+    headline: "Made for people who ride.",
     description:
-      "Suspension absorbs bumps, roots and rocks so the wheels stay in contact with the trail. The result is more grip, less fatigue and smoother control.",
-    align: "right",
+      "Friendly advice, honest service and a team that loves bikes as much as you do.",
   },
   {
-    number: "04",
-    short: "DRIVETRAIN",
-    label: "03 / DRIVETRAIN",
-    headline: "POWER IN EVERY PEDAL.",
+    short: "Every rider",
+    label: "From first rides to long roads",
+    headline: "A bike for everyone.",
     description:
-      "The chain, cassette and gears turn your pedalling into speed. A well-tuned drivetrain shifts cleanly under load, so you always find the right gear.",
-    align: "left",
-  },
-  {
-    number: "05",
-    short: "CONTROL",
-    label: "04 / BRAKES & CONTROL",
-    headline: "STOP WITH CONFIDENCE.",
-    description:
-      "Good brakes give strong, predictable stopping in dry and wet conditions, so you can ride faster knowing you can slow down when it matters.",
-    align: "right",
-  },
-  {
-    number: "06",
-    short: "FINALE",
-    label: "FLYING WHEEL / YOUR NEXT RIDE",
-    headline: "BUILT FOR YOUR NEXT ADVENTURE.",
-    description:
-      "From hardtail and full suspension to electric mountain bikes, find the ride that fits you. Browse the collection, or get in touch and we will help you choose.",
-    align: "center",
+      "Kids' cycles, city rides, mountain bikes and more. Your next ride starts here.",
   },
 ] as const;
 
-const primaryButtonStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: "14px 28px",
-  whiteSpace: "nowrap",
-} as const;
+const lastChapter = chapters.length - 1;
+
+function getChapterIndex(progress: number) {
+  let active = 0;
+
+  CHAPTER_PROGRESS.forEach((start, index) => {
+    if (progress >= start) active = index;
+  });
+
+  return active;
+}
 
 export default function BicycleScrollExperience() {
   const wrapperRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
-  const targetProgressRef = useRef(0);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const targetProgressRef = useRef(0);
+  const framesRef = useRef<(HTMLImageElement | undefined)[]>([]);
 
-  const [frames, setFrames] = useState<HTMLImageElement[]>([]);
   const [loadedCount, setLoadedCount] = useState(0);
   const [isReady, setIsReady] = useState(false);
+  const [showLoader, setShowLoader] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeChapter, setActiveChapter] = useState(0);
 
@@ -102,279 +86,303 @@ export default function BicycleScrollExperience() {
 
   const goToChapter = useCallback((index: number) => {
     const wrapper = wrapperRef.current;
-    if (!wrapper) return;
+    const stage = stageRef.current;
+    if (!wrapper || !stage) return;
 
-    const chapterIndex = Math.max(0, Math.min(chapters.length - 1, index));
+    const safeIndex = Math.max(0, Math.min(lastChapter, index));
     const wrapperTop = wrapper.getBoundingClientRect().top + window.scrollY;
+    const scrollDistance = Math.max(0, wrapper.offsetHeight - stage.offsetHeight);
+    const progress = safeIndex === 0
+      ? 0
+      : Math.min(1, CHAPTER_PROGRESS[safeIndex] + 0.002);
 
     window.scrollTo({
-      top: wrapperTop + window.innerHeight * chapterIndex,
+      top: wrapperTop + scrollDistance * progress,
       behavior: "smooth",
     });
   }, []);
 
-  // Preload all 50 frames once. Fail clearly if any expected frame is missing.
+  // Load and decode the complete sequence before enabling scroll animation.
   useEffect(() => {
     let cancelled = false;
 
-    preloadBicycleFrames(TOTAL_FRAMES, (loaded) => {
-      if (!cancelled) setLoadedCount(loaded);
-    })
-      .then((images) => {
-        if (cancelled) return;
-
-        const validImages = images.filter(
-          (image) => image.complete && image.naturalWidth > 0,
+    const loadFrames = async () => {
+      try {
+        const sequence = await preloadBicycleFrames(
+          TOTAL_FRAMES,
+          (loaded) => {
+            if (!cancelled) setLoadedCount(loaded);
+          },
         );
 
-        if (validImages.length !== TOTAL_FRAMES) {
-          setLoadError(
-            `Only ${validImages.length}/${TOTAL_FRAMES} bicycle frames loaded. Check the filenames in public/sequences/bicycle/.`,
-          );
-          return;
-        }
+        if (cancelled) return;
 
-        setFrames(images);
+        framesRef.current = sequence.frames;
+        targetProgressRef.current = 0;
         setIsReady(true);
-      })
-      .catch((error) => {
-        console.error("Bicycle sequence preload failed:", error);
+      } catch (error) {
+        console.error("Flying Wheels preload failed:", error);
+
         if (!cancelled) {
           setLoadError(
-            "Bicycle frames could not be loaded. Check that all 50 JPG files exist.",
+            error instanceof Error
+              ? error.message
+              : "Unable to load the showroom.",
           );
         }
-      });
+      }
+    };
+
+    void loadFrames();
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // ScrollTrigger writes to refs. It does NOT re-render React on every wheel tick.
+  // Prevent the page from scrolling behind the loading screen.
   useEffect(() => {
-    if (!isReady || !wrapperRef.current || !stageRef.current) return;
+    if (!showLoader) return;
 
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.documentElement.style.overflow = previousOverflow;
+    };
+  }, [showLoader]);
+
+  // Keep the loader mounted while its exit transition completes.
+  useEffect(() => {
+    if (!isReady) return;
+
+    const timeout = window.setTimeout(() => {
+      setShowLoader(false);
+    }, 750);
+
+    return () => window.clearTimeout(timeout);
+  }, [isReady]);
+
+  // Convert scroll position into normalized frame progress.
+  useEffect(() => {
     const wrapper = wrapperRef.current;
+    if (!isReady || !wrapper) return;
 
-    const context = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: wrapper,
-        pin: stageRef.current,
-        start: "top top",
-        end: () => `+=${window.innerHeight * (chapters.length - 1)}`,
-        scrub: 1.15,
-        pinSpacing: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const nextProgress = Math.max(0, Math.min(1, self.progress));
+    const trigger = ScrollTrigger.create({
+      trigger: wrapper,
+      start: "top top",
+      end: "bottom bottom",
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const progress = Math.max(0, Math.min(1, self.progress));
+        targetProgressRef.current = progress;
 
-          targetProgressRef.current = nextProgress;
-          window.dispatchEvent(new Event("bicycle:progress"));
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = `scaleX(${progress})`;
+        }
 
-          if (progressBarRef.current) {
-            progressBarRef.current.style.transform = `scaleX(${nextProgress})`;
-          }
+        const nextChapter = getChapterIndex(progress);
+        setActiveChapter((previous) =>
+          previous === nextChapter ? previous : nextChapter,
+        );
+      },
+    });
 
-          const nextChapter = Math.min(
-            chapters.length - 1,
-            Math.floor(nextProgress * chapters.length),
-          );
-
-          setActiveChapter((previous) =>
-            previous === nextChapter ? previous : nextChapter,
-          );
-        },
-      });
-    }, wrapper);
-
-    const refreshFrame = requestAnimationFrame(() => {
+    const refreshFrame = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
 
     return () => {
-      cancelAnimationFrame(refreshFrame);
-      context.revert();
+      window.cancelAnimationFrame(refreshFrame);
+      trigger.kill();
     };
   }, [isReady]);
 
-  // Animate only when the active chapter changes.
+  // Animate chapter copy whenever the active chapter changes.
   useEffect(() => {
     const story = storyRef.current;
     if (!story || !isReady) return;
 
-    const fromX = current.align === "right" ? 90 : -90;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
-    const animation = gsap.fromTo(
-      story,
+    const items = story.querySelectorAll<HTMLElement>("[data-reveal]");
+
+    const tween = gsap.fromTo(
+      items,
+      { y: reduceMotion ? 0 : 22, opacity: 0 },
       {
-        x: fromX,
-        y: 20,
-        opacity: 0,
-        filter: "blur(7px)",
-      },
-      {
-        x: 0,
         y: 0,
         opacity: 1,
-        filter: "blur(0px)",
-        duration: 0.8,
+        duration: reduceMotion ? 0.01 : 0.65,
+        stagger: reduceMotion ? 0 : 0.07,
         ease: "power3.out",
-        clearProps: "transform,filter",
+        clearProps: "transform",
       },
     );
 
     return () => {
-      animation.kill();
+      tween.kill();
     };
-  }, [activeChapter, isReady, current.align]);
-
-  if (!isReady && !loadError) {
-    return (
-      <LoadingScreen totalFrames={TOTAL_FRAMES} loadedFrames={loadedCount} />
-    );
-  }
+  }, [activeChapter, isReady]);
 
   if (loadError) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#171717] px-6 text-center text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#0b0b0b] px-6 text-center text-white">
         <div className="max-w-xl">
-          <p className="mb-3 text-xs font-bold tracking-[0.3em] text-[#F6BD12]">
-            FLYING WHEEL / SEQUENCE ERROR
+          <p className="mb-4 text-[10px] font-bold tracking-[0.35em] text-[#F6BD12]">
+            FLYING WHEEL
           </p>
-          <h1 className="mb-4 text-3xl font-bold">
-            Bicycle frames could not load
+          <h1 className="mb-3 font-[var(--font-bebas)] text-4xl tracking-wide">
+            The showroom could not load
           </h1>
           <p className="text-sm leading-7 text-white/60">{loadError}</p>
+          <p className="mt-2 text-sm text-white/50">
+            Check your connection and the frame files, then try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 rounded-full bg-[#F6BD12] px-7 py-3 text-xs font-bold tracking-wider text-[#171717] transition-colors hover:bg-white"
+          >
+            Try again
+          </button>
         </div>
       </main>
     );
   }
 
-  const textPosition =
-    current.align === "left"
-      ? "left-6 text-left sm:left-12 lg:left-[8%]"
-      : current.align === "right"
-        ? "right-6 text-right sm:right-12 lg:right-[8%]"
-        : "left-1/2 -translate-x-1/2 text-center";
-
-  // Dynamic vertical position for each chapter
-  const textTop =
-    activeChapter === chapters.length - 1
-      ? "top-[10%] sm:top-[12%]"
-      : "top-[20%] sm:top-[26%]";
-
-  const textWidth = current.align === "center" ? "max-w-4xl" : "max-w-[520px]";
-
-  const descriptionAlign =
-    current.align === "center"
-      ? "mx-auto"
-      : current.align === "right"
-        ? "ml-auto"
-        : "";
-
   return (
-    <section
-      ref={wrapperRef}
-      aria-label="Flying Wheel cinematic bicycle experience"
-      className="relative w-full bg-[#171717] text-white"
-      style={{ height: `${chapters.length * 100}svh` }}
-    >
-      <div
-        ref={stageRef}
-        className="relative h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#171717]"
+    <>
+      {showLoader && (
+        <LoadingScreen
+          totalFrames={TOTAL_FRAMES}
+          loadedFrames={loadedCount}
+          leaving={isReady}
+        />
+      )}
+
+      <section
+        ref={wrapperRef}
+        aria-label="Flying Wheels showroom walkthrough"
+        className="relative w-full bg-[#0b0b0b] text-white"
+        style={{ height: `${SCROLL_LENGTH_SVH}svh` }}
       >
-        {/* Full-viewport bicycle image sequence */}
-        <div className="absolute inset-0 z-0 h-full w-full overflow-hidden">
-          <BicycleCanvas
-            frames={frames}
-            targetProgressRef={targetProgressRef}
-          />
-        </div>
-
-        {/* Small brand marker, placed below the floating site navbar */}
-        <div className="absolute right-6 top-[112px] z-30 flex items-center gap-2 text-[9px] font-semibold tracking-[0.22em] text-white/60 sm:right-10">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F6BD12]" />
-          FW / 360° VIEW
-        </div>
-
-        {/* Alternating chapter text */}
         <div
-          key={activeChapter}
-          ref={storyRef}
-          className={`absolute ${textTop} z-20 w-[min(92%,900px)] ${textPosition} ${textWidth}`}
+          ref={stageRef}
+          className="sticky top-0 h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#0b0b0b]"
         >
-          <p className="mb-4 text-[9px] font-bold uppercase tracking-[0.32em] text-[#F6BD12] sm:text-[11px]">
-            {current.label}
-          </p>
+          {/* Canvas showing the preloaded showroom frame sequence */}
+          <div className="absolute inset-0 z-0">
+            {isReady && (
+              <BicycleCanvas
+                frames={framesRef.current}
+                targetProgressRef={targetProgressRef}
+              />
+            )}
+          </div>
 
-          <h1
-            className={`
-    font-[var(--font-bebas)]
-    ${
-      activeChapter === chapters.length - 1
-        ? "text-[clamp(2.8rem,5.5vw,5.5rem)]"
-        : "text-[clamp(2.8rem,7.2vw,7rem)]"
-    }
-    leading-[0.95]
-    tracking-[-0.025em]
-    text-white
-    [text-shadow:0_2px_12px_rgba(0,0,0,0.55)]
-  `}
-          >
-            {current.headline}
-          </h1>
-
-          <p
-            style={{ marginTop: "20px" }}
-            className={`max-w-[440px] text-xs leading-6 text-white/80 sm:text-sm sm:leading-7 ${descriptionAlign}`}
-          >
-            {current.description}
-          </p>
-
-
-          {activeChapter === chapters.length - 1 && (
-            <div
-              style={{ marginTop: "28px" }}
-              className="flex flex-wrap justify-center gap-3"
-            >
-              <Link
-                href="/shop"
-                style={primaryButtonStyle}
-                className="rounded-full bg-[#F6BD12] text-[11px] font-extrabold tracking-[0.14em] text-[#171717] hover:bg-white"
-              >
-                SHOP THE COLLECTION
-              </Link>
-              <button
-                type="button"
-                onClick={() => goToChapter(0)}
-                style={primaryButtonStyle}
-                className="rounded-full border border-white/50 text-[11px] font-extrabold tracking-[0.14em] text-white hover:border-[#F6BD12] hover:text-[#F6BD12]"
-              >
-                REPLAY EXPERIENCE
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom chapter navigation */}
-        <div className="absolute bottom-5 left-1/2 z-40 w-[calc(100%-28px)] max-w-[760px] -translate-x-1/2 sm:bottom-8">
+          {/* Cinematic vignette keeps the white copy readable */}
           <div
-            style={{ marginBottom: "12px" }}
-            className="h-[2px] w-full overflow-hidden bg-white/25"
-          >
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10"
+            style={{
+              background:
+                "radial-gradient(ellipse 70% 55% at 50% 50%, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 60%, rgba(0,0,0,0) 100%)," +
+                "linear-gradient(to bottom, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 62%, rgba(0,0,0,.75) 100%)",
+            }}
+          />
+
+          {/* Chapter story */}
+          <div className="absolute inset-0 z-20 flex items-center justify-center px-6 pb-24 pt-32 sm:pt-36">
             <div
-              ref={progressBarRef}
-              className="h-full origin-left scale-x-0 bg-[#F6BD12]"
-            />
+              ref={storyRef}
+              className="mx-auto flex w-full max-w-4xl flex-col items-center text-center"
+            >
+              <p
+                data-reveal
+                className="mb-5 text-[11px] font-semibold tracking-[0.28em] text-[#F6BD12] sm:text-xs"
+              >
+                {current.label}
+              </p>
+
+              <h1
+                data-reveal
+                className="font-[var(--font-bebas)] text-[clamp(3rem,8vw,7.5rem)] leading-[0.92] tracking-[-0.01em] text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.55)] [text-wrap:balance]"
+              >
+                {current.headline}
+              </h1>
+
+              <p
+                data-reveal
+                className="mt-6 max-w-[34rem] text-sm leading-7 text-white/85 sm:text-base sm:leading-8 [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]"
+              >
+                {current.description}
+              </p>
+
+              {activeChapter === lastChapter && (
+                <div
+                  data-reveal
+                  className="mt-9 flex flex-wrap items-center justify-center gap-3"
+                >
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#F6BD12] px-8 py-4 text-xs font-extrabold tracking-[0.14em] text-[#171717] transition-colors hover:bg-white"
+                  >
+                    Shop the collection
+                  </Link>
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/60 px-8 py-4 text-xs font-extrabold tracking-[0.14em] text-white transition-colors hover:border-[#F6BD12] hover:text-[#F6BD12]"
+                  >
+                    Visit the store
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => goToChapter(0)}
+                    className="inline-flex items-center justify-center whitespace-nowrap rounded-full px-6 py-4 text-xs font-bold tracking-[0.14em] text-white/70 transition-colors hover:text-[#F6BD12]"
+                  >
+                    Watch again
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Scroll progress and clickable chapter navigation */}
+          <div className="absolute bottom-5 left-1/2 z-30 w-[calc(100%-32px)] max-w-[820px] -translate-x-1/2 sm:bottom-8">
+            <div className="mb-4 h-[2px] w-full overflow-hidden bg-white/25">
+              <div
+                ref={progressBarRef}
+                className="h-full origin-left bg-[#F6BD12] will-change-transform"
+                style={{ transform: "scaleX(0)" }}
+              />
+            </div>
+
+            <nav
+              aria-label="Showroom chapters"
+              className="flex items-center justify-between gap-2 text-[10px] font-semibold tracking-[0.14em] sm:text-[11px]"
+            >
+              {chapters.map((chapter, index) => (
+                <button
+                  key={chapter.short}
+                  type="button"
+                  onClick={() => goToChapter(index)}
+                  aria-current={index === activeChapter ? "step" : undefined}
+                  className={`truncate py-1 transition-colors ${
+                    index === activeChapter
+                      ? "text-[#F6BD12]"
+                      : "text-white/55 hover:text-white"
+                  }`}
+                >
+                  {chapter.short}
+                </button>
+              ))}
+            </nav>
           </div>
         </div>
-
-        <span className="absolute bottom-[105px] right-6 z-20 hidden text-[9px] tracking-[0.25em] text-white/60 lg:block">
-          SCROLL TO EXPLORE
-        </span>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

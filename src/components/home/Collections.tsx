@@ -46,59 +46,58 @@ export default function Collections() {
     if (!section) return;
 
     const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
+      // Respect the visitor's reduced-motion preference.
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
 
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: section,
-            start: "top 78%",
-            once: true,
-          },
-        });
-
-        timeline
-          .from(".col-head", {
-            opacity: 0,
-            y: 35,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: "power3.out",
-          })
-          .from(
-            ".col-card",
-            {
-              opacity: 0,
-              y: 70,
-              duration: 1,
-              stagger: 0.18,
-              ease: "power3.out",
-            },
-            "-=0.4",
-          )
-          .from(
-            ".col-bike",
-            {
-              opacity: 0,
-              scale: 0.85,
-              duration: 1.2,
-              stagger: 0.15,
-              ease: "power3.out",
-            },
-            "-=0.6",
-          )
-          .from(
-            ".col-foot",
-            {
-              opacity: 0,
-              y: 25,
-              duration: 0.8,
-            },
-            "-=0.3",
-          );
+      const timeline = gsap.timeline({
+        defaults: { ease: "power3.out" },
+        scrollTrigger: {
+          trigger: section,
+          start: "top 78%",
+          once: true,
+        },
       });
 
-      return () => mm.revert();
+      timeline
+        .from(".col-head", {
+          autoAlpha: 0,
+          y: 42,
+          duration: 0.95,
+        })
+        .from(
+          ".col-card",
+          {
+            autoAlpha: 0,
+            y: 76,
+            duration: 1.05,
+            stagger: 0.16,
+            ease: "expo.out",
+          },
+          "-=0.42",
+        )
+        .from(
+          ".col-bike",
+          {
+            autoAlpha: 0,
+            scale: 0.82,
+            y: 18,
+            duration: 1.15,
+            stagger: 0.14,
+            ease: "power3.out",
+          },
+          "-=0.68",
+        )
+        .from(
+          ".col-foot",
+          {
+            autoAlpha: 0,
+            y: 28,
+            duration: 0.8,
+          },
+          "-=0.25",
+        );
     }, section);
 
     return () => ctx.revert();
@@ -273,59 +272,115 @@ export default function Collections() {
       <style jsx global>{`
         .col-card {
           position: relative;
-          transform: translateY(0);
+          transform: translate3d(0, 0, 0);
           transition:
-            transform 0.5s ease,
-            box-shadow 0.5s ease,
+            transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.55s ease,
             border-color 0.4s ease;
           will-change: transform;
+          isolation: isolate;
         }
 
         .col-card:hover {
-          transform: translateY(-12px);
-          border-color: rgba(23, 23, 23, 0.18);
-          box-shadow: 0 24px 50px rgba(0, 0, 0, 0.1);
+          transform: translate3d(0, -10px, 0);
+          border-color: rgba(246, 189, 18, 0.7);
+          box-shadow:
+            0 26px 55px rgba(0, 0, 0, 0.11),
+            0 5px 18px rgba(246, 189, 18, 0.08);
         }
 
+        /* A quiet halo expands behind the bicycle on hover. */
         .bike-turntable {
           position: relative;
           width: 100%;
           height: 100%;
-          transform-style: preserve-3d;
-          transform-origin: center center;
-          will-change: transform;
+          isolation: isolate;
         }
 
+        .bike-turntable::before {
+          content: "";
+          position: absolute;
+          z-index: -1;
+          left: 50%;
+          top: 50%;
+          width: 66%;
+          aspect-ratio: 1;
+          border: 1px solid rgba(246, 189, 18, 0.42);
+          border-radius: 50%;
+          box-shadow:
+            0 0 0 9px rgba(246, 189, 18, 0.035),
+            inset 0 0 35px rgba(246, 189, 18, 0.07);
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.78);
+          transition:
+            opacity 0.55s ease,
+            transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .col-card:hover .bike-turntable::before {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1.08);
+          animation: fw-bike-halo 2.8s ease-in-out infinite;
+        }
+
+        /* Bicycle glides forward and slightly upward — no 2D/3D rotation. */
         .bike-image {
           object-fit: contain;
+          transform: translate3d(0, 0, 0) scale(1);
+          transform-origin: center center;
           transition:
-            filter 0.5s ease,
-            scale 0.5s ease;
-          backface-visibility: visible;
-        }
-
-        /* Rotate the bicycle on card hover. No yellow background glow. */
-        .col-card:hover .bike-turntable {
-          animation: fw-bike-rotate 3s linear infinite;
-        }
-
-        @keyframes fw-bike-rotate {
-          from {
-            transform: perspective(1000px) rotateY(0deg);
-          }
-          to {
-            transform: perspective(1000px) rotateY(360deg);
-          }
+            transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+            filter 0.65s ease;
+          will-change: transform, filter;
         }
 
         .col-card:hover .bike-image {
-          scale: 1.045;
-          filter: drop-shadow(0 16px 16px rgba(0, 0, 0, 0.16));
+          transform: translate3d(0, -8px, 0) scale(1.055);
+          filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.18));
+        }
+
+        /* A quick studio-light sweep travels across the bike image. */
+        .col-bike::after {
+          content: "";
+          position: absolute;
+          z-index: 2;
+          inset: -22% -35%;
+          pointer-events: none;
+          background: linear-gradient(
+            108deg,
+            transparent 42%,
+            rgba(255, 255, 255, 0.34) 49%,
+            rgba(246, 189, 18, 0.16) 52%,
+            transparent 60%
+          );
+          transform: translateX(-125%);
+          opacity: 0;
+        }
+
+        .col-card:hover .col-bike::after {
+          opacity: 1;
+          transform: translateX(125%);
+          transition:
+            transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.2s ease;
+        }
+
+        @keyframes fw-bike-halo {
+          0%, 100% {
+            box-shadow:
+              0 0 0 9px rgba(246, 189, 18, 0.035),
+              inset 0 0 35px rgba(246, 189, 18, 0.07);
+          }
+          50% {
+            box-shadow:
+              0 0 0 15px rgba(246, 189, 18, 0.025),
+              inset 0 0 48px rgba(246, 189, 18, 0.11);
+          }
         }
 
         .card-indicator {
           opacity: 0;
-          transform: translateY(6px) rotate(-35deg);
+          transform: translate3d(0, 8px, 0) scale(0.82);
           transition:
             opacity 0.3s ease,
             transform 0.3s ease;
@@ -333,7 +388,7 @@ export default function Collections() {
 
         .col-card:hover .card-indicator {
           opacity: 1;
-          transform: translateY(0) rotate(0deg);
+          transform: translate3d(0, 0, 0) scale(1);
         }
 
         /* CTA: darkens on hover and animates the label and arrow. */
@@ -410,6 +465,8 @@ export default function Collections() {
         @media (prefers-reduced-motion: reduce) {
           .col-card,
           .bike-turntable,
+          .bike-turntable::before,
+          .col-bike::after,
           .bike-image,
           .card-indicator,
           .enquire-button,

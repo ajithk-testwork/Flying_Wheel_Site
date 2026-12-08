@@ -29,24 +29,34 @@ const RESPECT_REDUCED_MOTION = false;
 
 const SLIDES = [
   {
-    src: "https://images.unsplash.com/photo-1541625602330-2277a4c46182?auto=format&fit=crop&w=1000&h=1400&q=90",
+    src: "/gallery/img1.png",
     title: "ROAD ADVENTURE",
     alt: "Cyclist riding on an open road",
   },
   {
-    src: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1000&h=1400&q=90",
+    src: "/gallery/img2.png",
     title: "RIDE TOGETHER",
     alt: "Cyclists riding together",
   },
   {
-    src: "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1000&h=1400&q=90",
+    src: "/gallery/img3.png",
     title: "PURE FREEDOM",
     alt: "Premium bicycle",
   },
   {
-    src: "https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=1000&h=1400&q=90",
+    src: "/gallery/img4.webp",
     title: "BEYOND LIMITS",
     alt: "Mountain bicycle",
+  },
+  {
+    src: "/gallery/img5.webp",
+    title: "CHASE THE HORIZON",
+    alt: "Bicycle adventure in nature",
+  },
+  {
+    src: "/gallery/img6.webp",
+    title: "EXPLORE MORE",
+    alt: "Premium bicycle riding experience",
   },
 ];
 
